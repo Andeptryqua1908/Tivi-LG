@@ -98,12 +98,10 @@ const dom = {
   joystickBase: document.getElementById('joystick-base'),
   joystickKnob: document.getElementById('joystick-knob'),
   mobaCarryingPill: document.getElementById('moba-carrying-pill'),
-  btnMobaAction: document.getElementById('btn-moba-action'),
-  mobaActionIcon: document.getElementById('moba-action-icon'),
-  mobaActionLabel: document.getElementById('moba-action-label'),
 
-  // Floating 3D Proximity Label
+  // Floating 3D Proximity Label (Tappable)
   proxLabel: document.getElementById('proximity-label'),
+  proxCard: document.getElementById('proximity-card'),
   proxQuizBadge: document.getElementById('proximity-quiz-badge'),
   proxTitleEN: document.getElementById('proximity-title-en'),
   proxTitleVI: document.getElementById('proximity-title-vi'),
@@ -736,11 +734,7 @@ function updateHUD() {
 function updateActionButtonsUI() {
   if (state.phase === 'WON' || state.phase === 'LOST') {
     dom.btnAction.textContent = '🔄 Chơi Lại';
-    dom.btnMobaAction.classList.remove('moba-btn-idle');
-    dom.btnMobaAction.classList.add('moba-btn-ready');
-    dom.mobaActionIcon.textContent = '🔄';
-    dom.mobaActionLabel.textContent = 'Chơi Lại';
-    dom.mobaActionLabel.className = 'text-[11px] font-black text-slate-950 uppercase tracking-tight mt-0.5 leading-none';
+    dom.mobaCarryingPill.textContent = '🔄 Chạm vào đây để Chơi Lại';
     return;
   }
 
@@ -748,21 +742,9 @@ function updateActionButtonsUI() {
     dom.carryingIcon.textContent = '🤲';
     dom.carryingName.textContent = 'Empty (Chưa cầm rác)';
     dom.btnAction.textContent = '✋ Pick Up (Space)';
-    dom.mobaCarryingPill.textContent = '🤲 Chưa cầm rác';
-
-    if (state.nearestTrash) {
-      dom.btnMobaAction.classList.remove('moba-btn-idle');
-      dom.btnMobaAction.classList.add('moba-btn-ready');
-      dom.mobaActionIcon.textContent = state.nearestTrash.isQuizItem && !state.nearestTrash.quizTriggered ? '✨' : '✋';
-      dom.mobaActionLabel.textContent = 'Nhặt Rác';
-      dom.mobaActionLabel.className = 'text-[11px] font-black text-slate-950 uppercase tracking-tight mt-0.5 leading-none';
-    } else {
-      dom.btnMobaAction.classList.add('moba-btn-idle');
-      dom.btnMobaAction.classList.remove('moba-btn-ready');
-      dom.mobaActionIcon.textContent = '✋';
-      dom.mobaActionLabel.textContent = 'Lại Gần';
-      dom.mobaActionLabel.className = 'text-[10px] font-bold text-amber-200 uppercase tracking-tight mt-0.5 leading-none';
-    }
+    dom.mobaCarryingPill.textContent = state.nearestTrash
+      ? '👆 Chạm vào rác / nhãn nổi để nhặt'
+      : '👆 Chạm trực tiếp vào rác để nhặt';
   } else {
     const badge =
       state.carriedItem.category === BIN_TYPES.ORGANIC
@@ -772,22 +754,10 @@ function updateActionButtonsUI() {
           : '⚠️';
     dom.carryingIcon.textContent = badge;
     dom.carryingName.textContent = `${state.carriedItem.nameEN} (${state.carriedItem.nameVI})`;
-    dom.mobaCarryingPill.textContent = `${badge} ${state.carriedItem.nameVI}`;
-
-    if (state.activeBin) {
-      dom.btnAction.textContent = '🗑️ Sort in Bin (Space)';
-      dom.btnMobaAction.classList.remove('moba-btn-idle');
-      dom.btnMobaAction.classList.add('moba-btn-ready');
-      dom.mobaActionIcon.textContent = '🗑️';
-      dom.mobaActionLabel.textContent = 'Bỏ Thùng';
-      dom.mobaActionLabel.className = 'text-[11px] font-black text-slate-950 uppercase tracking-tight mt-0.5 leading-none';
-    } else {
-      dom.btnAction.textContent = '👇 Drop Item (Space)';
-      dom.btnMobaAction.classList.remove('moba-btn-idle', 'moba-btn-ready');
-      dom.mobaActionIcon.textContent = '👇';
-      dom.mobaActionLabel.textContent = 'Đặt Xuống';
-      dom.mobaActionLabel.className = 'text-[10px] font-black text-slate-950 uppercase tracking-tight mt-0.5 leading-none';
-    }
+    dom.btnAction.textContent = state.activeBin ? '🗑️ Sort in Bin (Space)' : '👇 Drop Item (Space)';
+    dom.mobaCarryingPill.textContent = state.activeBin
+      ? `👆 Chạm thùng ${state.activeBin.category} để bỏ`
+      : `${badge} ${state.carriedItem.nameVI} • [Đặt xuống]`;
   }
 }
 
@@ -1111,7 +1081,7 @@ function updateFloatingLabel() {
     }
     dom.proxTitleEN.textContent = item.nameEN;
     dom.proxTitleVI.textContent = item.nameVI;
-    dom.proxHint.textContent = isTouchMode ? 'Nhấn nút [Nhặt Rác] bên phải' : '[Space / E / Click] Pick Up';
+    dom.proxHint.textContent = isTouchMode ? '👆 Chạm để Nhặt Rác' : '[Space / E / Click] Pick Up';
   } else if (state.carriedItem && state.activeBin) {
     targetPos = state.activeBin.position.clone();
     targetPos.y += 2.95;
@@ -1119,7 +1089,7 @@ function updateFloatingLabel() {
     dom.proxQuizBadge.classList.add('hidden');
     dom.proxTitleEN.textContent = `Sort into ${state.activeBin.fullLabel}`;
     dom.proxTitleVI.textContent = `Đang cầm: ${state.carriedItem.nameVI}`;
-    dom.proxHint.textContent = isTouchMode ? 'Nhấn nút [Bỏ Thùng] bên phải' : '[Space / E / Click] Drop in Bin';
+    dom.proxHint.textContent = isTouchMode ? '👆 Chạm để Bỏ Vào Thùng' : '[Space / E / Click] Drop in Bin';
   }
 
   if (!targetPos) {
@@ -1190,91 +1160,186 @@ window.addEventListener('keyup', (e) => {
   keys[e.code] = false;
 });
 
-// Instant Multi-Touch response on Right MOBA Skill Button
+// Direct Touch on Floating 3D Proximity Label & Mobile Carried Status Pill
 let lastTouchActionAt = 0;
-dom.btnMobaAction.addEventListener(
-  'touchstart',
-  (e) => {
-    e.preventDefault();
+
+function bindInstantTap(el, handler) {
+  if (!el) return;
+  el.addEventListener(
+    'touchstart',
+    (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      lastTouchActionAt = performance.now();
+      handler();
+    },
+    { passive: false }
+  );
+  el.addEventListener('click', (e) => {
     e.stopPropagation();
-    lastTouchActionAt = performance.now();
+    if (performance.now() - lastTouchActionAt < 380) return;
+    handler();
+  });
+}
+
+bindInstantTap(dom.proxCard, handleInteractAction);
+bindInstantTap(dom.mobaCarryingPill, () => {
+  if (state.phase === 'WON' || state.phase === 'LOST') {
+    startNewGame();
+  } else if (state.phase === 'PLAYING') {
     handleInteractAction();
-  },
-  { passive: false }
-);
-dom.btnMobaAction.addEventListener('click', (e) => {
-  e.stopPropagation();
-  if (performance.now() - lastTouchActionAt < 400) return;
-  handleInteractAction();
+  }
 });
 
-// Raycaster for PC mouse click (and direct tap on nearby trash/bins)
+// Raycaster + Generous 2D Screen-Space Touch Halo for Direct Touch Pickup & Bin Sorting
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const tapProjVec = new THREE.Vector3();
 
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (state.phase !== 'PLAYING') return;
-
-  const isTouchPointer = e.pointerType === 'touch';
-
-  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+function findTrashAtScreenPoint(clientX, clientY, haloPx) {
+  pointer.x = (clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
 
-  // 1. Check direct tap/click on unsorted trash item
+  const candidates = state.trashEntities.filter((t) => !t.sorted && t !== state.carriedItem);
+  const activeMeshes = candidates.map((t) => t.mesh);
+
+  // 1. Direct 3D mesh raycast
+  const hits = raycaster.intersectObjects(activeMeshes, true);
+  if (hits.length > 0) {
+    let obj = hits[0].object;
+    while (obj.parent && !activeMeshes.includes(obj)) {
+      obj = obj.parent;
+    }
+    const exact = candidates.find((t) => t.mesh === obj);
+    if (exact) return exact;
+  }
+
+  // 2. Generous 2D screen-space touch halo around small 3D trash items
+  let bestItem = null;
+  let bestDistPx = haloPx;
+  for (const ent of candidates) {
+    tapProjVec.copy(ent.mesh.position);
+    tapProjVec.y += 0.22;
+    tapProjVec.project(camera);
+    if (tapProjVec.z > 1) continue;
+    const sx = (tapProjVec.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (-tapProjVec.y * 0.5 + 0.5) * window.innerHeight;
+    const dPx = Math.hypot(clientX - sx, clientY - sy);
+    if (dPx < bestDistPx) {
+      bestDistPx = dPx;
+      bestItem = ent;
+    }
+  }
+  return bestItem;
+}
+
+function findBinAtScreenPoint(clientX, clientY, haloPx) {
+  pointer.x = (clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  const binGroups = binSystem.bins.map((b) => b.group);
+  const binHits = raycaster.intersectObjects(binGroups, true);
+  if (binHits.length > 0) {
+    let obj = binHits[0].object;
+    while (obj.parent && !binGroups.includes(obj)) {
+      obj = obj.parent;
+    }
+    const exactBin = binSystem.bins.find((b) => b.group === obj);
+    if (exactBin) return exactBin;
+  }
+
+  // Screen-space halo check on both bin body and overhead signboard
+  let bestBin = null;
+  let bestDistPx = haloPx;
+  for (const bin of binSystem.bins) {
+    for (const yOffset of [0.9, 2.25]) {
+      tapProjVec.copy(bin.position);
+      tapProjVec.y += yOffset;
+      tapProjVec.project(camera);
+      if (tapProjVec.z > 1) continue;
+      const sx = (tapProjVec.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-tapProjVec.y * 0.5 + 0.5) * window.innerHeight;
+      const dPx = Math.hypot(clientX - sx, clientY - sy);
+      if (dPx < bestDistPx) {
+        bestDistPx = dPx;
+        bestBin = bin;
+      }
+    }
+  }
+  return bestBin;
+}
+
+function handleSceneTap(clientX, clientY, isTouch) {
+  if (state.phase !== 'PLAYING') return;
+
+  const halo = isTouch ? 58 : 28;
+
+  // 1. When empty-handed: tap any trash item to pick up (immediately if near, or auto-run & pick up!)
   if (!state.carriedItem) {
-    const activeMeshes = state.trashEntities
-      .filter((t) => !t.sorted)
-      .map((t) => t.mesh);
-    const hits = raycaster.intersectObjects(activeMeshes, true);
-    if (hits.length > 0) {
-      let obj = hits[0].object;
-      while (obj.parent && !activeMeshes.includes(obj)) {
-        obj = obj.parent;
+    const hitTrash = findTrashAtScreenPoint(clientX, clientY, halo);
+    if (hitTrash) {
+      const dist = player.root.position.distanceTo(hitTrash.mesh.position);
+      if (dist <= 2.45) {
+        pickUpTrash(hitTrash);
+      } else if (!joystick.vector.active) {
+        state.clickTarget = {
+          pos: hitTrash.mesh.position.clone(),
+          targetTrash: hitTrash,
+          autoInteract: true
+        };
+        clickMarker.position.set(hitTrash.mesh.position.x, hitTrash.floorY + 0.03, hitTrash.mesh.position.z);
+        state.markerAlpha = 0.95;
+      } else if (state.nearestTrash) {
+        pickUpTrash(state.nearestTrash);
       }
-      const clickedTrash = state.trashEntities.find((t) => t.mesh === obj && !t.sorted);
-      if (clickedTrash) {
-        const dist = player.root.position.distanceTo(clickedTrash.mesh.position);
-        if (dist <= 2.2) {
-          pickUpTrash(clickedTrash);
-        } else if (!isTouchPointer) {
-          state.clickTarget = { pos: clickedTrash.mesh.position.clone(), autoInteract: true };
-          clickMarker.position.set(clickedTrash.mesh.position.x, clickedTrash.floorY + 0.03, clickedTrash.mesh.position.z);
-          state.markerAlpha = 0.9;
-        }
-        return;
-      }
+      return;
+    }
+
+    // Quick touch anywhere on right side while already standing next to trash -> instant pickup!
+    if (isTouch && state.nearestTrash && clientX > window.innerWidth * 0.35) {
+      pickUpTrash(state.nearestTrash);
+      return;
     }
   }
 
-  // 2. Check direct tap/click on one of the 3 bins
+  // 2. When carrying trash: tap any of the 3 bins to sort (immediately if near, or auto-run to bin & sort!)
   if (state.carriedItem) {
-    const binGroups = binSystem.bins.map((b) => b.group);
-    const binHits = raycaster.intersectObjects(binGroups, true);
-    if (binHits.length > 0) {
-      let obj = binHits[0].object;
-      while (obj.parent && !binGroups.includes(obj)) {
-        obj = obj.parent;
+    const hitBin = findBinAtScreenPoint(clientX, clientY, isTouch ? 68 : 32);
+    if (hitBin) {
+      const dist = player.root.position.distanceTo(hitBin.position);
+      if (dist <= 2.55) {
+        sortIntoBin(hitBin);
+      } else if (!joystick.vector.active) {
+        const standSpot = hitBin.position.clone().add(new THREE.Vector3(0, 0, -1.35));
+        state.clickTarget = {
+          pos: standSpot,
+          targetBin: hitBin,
+          autoInteract: true
+        };
+        clickMarker.position.set(standSpot.x, 0.03, standSpot.z);
+        state.markerAlpha = 0.95;
+      } else if (state.activeBin) {
+        sortIntoBin(state.activeBin);
       }
-      const clickedBin = binSystem.bins.find((b) => b.group === obj);
-      if (clickedBin) {
-        const dist = player.root.position.distanceTo(clickedBin.position);
-        if (dist <= 2.4) {
-          sortIntoBin(clickedBin);
-        } else if (!isTouchPointer) {
-          const standSpot = clickedBin.position.clone().add(new THREE.Vector3(0, 0, -1.35));
-          state.clickTarget = { pos: standSpot, targetBin: clickedBin, autoInteract: true };
-          clickMarker.position.set(standSpot.x, 0.03, standSpot.z);
-          state.markerAlpha = 0.9;
-        }
-        return;
-      }
+      return;
+    }
+
+    // Quick touch on right side while standing right in front of an open bin -> instant sort!
+    if (isTouch && state.activeBin && clientX > window.innerWidth * 0.35) {
+      sortIntoBin(state.activeBin);
+      return;
     }
   }
 
-  // 3. On PC Mouse only: click floor to walk there (on mobile touch, movement uses the MOBA joystick!)
-  if (!isTouchPointer) {
+  // 3. Tapping open floor when not holding MOBA joystick -> walk there
+  if (!joystick.vector.active) {
+    pointer.x = (clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+
     const hitPoint = new THREE.Vector3();
     if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
       hitPoint.x = THREE.MathUtils.clamp(hitPoint.x, -10.0, 10.0);
@@ -1284,6 +1349,26 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
       state.markerAlpha = 0.85;
     }
   }
+}
+
+// Multi-touch support on 3D Canvas (works simultaneously while left thumb holds MOBA joystick!)
+let lastCanvasTouchAt = 0;
+renderer.domElement.addEventListener(
+  'touchstart',
+  (e) => {
+    if (state.phase !== 'PLAYING') return;
+    lastCanvasTouchAt = performance.now();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      handleSceneTap(t.clientX, t.clientY, true);
+    }
+  },
+  { passive: true }
+);
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch' || performance.now() - lastCanvasTouchAt < 400) return;
+  handleSceneTap(e.clientX, e.clientY, false);
 });
 
 // UI Button Listeners
@@ -1438,15 +1523,20 @@ function animate() {
         const dx = state.clickTarget.pos.x - player.root.position.x;
         const dz = state.clickTarget.pos.z - player.root.position.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 0.35) {
+        const targetTrash = state.clickTarget.targetTrash;
+        const targetBin = state.clickTarget.targetBin;
+        const arrivalRadius = targetTrash ? 1.15 : targetBin ? 0.85 : 0.35;
+
+        if (dist > arrivalRadius) {
           moveDir.set(dx / dist, 0, dz / dist);
         } else {
           const shouldAuto = state.clickTarget.autoInteract;
-          const targetBin = state.clickTarget.targetBin;
           state.clickTarget = null;
           if (shouldAuto) {
             if (state.carriedItem && targetBin) {
               sortIntoBin(targetBin);
+            } else if (!state.carriedItem && targetTrash && !targetTrash.sorted) {
+              pickUpTrash(targetTrash);
             } else if (!state.carriedItem && state.nearestTrash) {
               pickUpTrash(state.nearestTrash);
             }

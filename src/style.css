@@ -90,6 +90,12 @@
   z-index: 25;
 }
 
+.tappable-prox-card {
+  pointer-events: auto;
+  touch-action: manipulation;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7), 0 0 18px rgba(250, 204, 21, 0.35);
+}
+
 @keyframes toastSlide {
   0% {
     opacity: 0;
@@ -238,7 +244,7 @@ body.force-touch-ui .desktop-footer-controls {
   opacity: 0.85;
 }
 
-/* Landscape mobile phones (short height <= 480px): slightly compact controls so 3D view stays wide open */
+/* Landscape mobile phones (short height <= 480px): slightly compact joystick so 3D view stays wide open */
 @media (max-height: 480px) {
   .joystick-zone {
     width: 128px;
@@ -252,9 +258,5 @@ body.force-touch-ui .desktop-footer-controls {
   .joystick-knob {
     width: 44px;
     height: 44px;
-  }
-  .moba-action-btn {
-    width: 74px;
-    height: 74px;
   }
 }

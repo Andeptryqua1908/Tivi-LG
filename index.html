@@ -25,18 +25,22 @@
     <!-- 3D WebGL Canvas Mount -->
     <div id="game-canvas-container" class="fixed inset-0 z-0"></div>
 
-    <!-- Floating Proximity Label in 3D Viewport -->
+    <!-- Floating Proximity Label in 3D Viewport (Tappable on Mobile & PC!) -->
     <div id="proximity-label" class="floating-3d-label hidden">
-      <div id="proximity-card" class="rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 text-center shadow-2xl border border-amber-300/70 bg-slate-950/90 backdrop-blur-md">
+      <button
+        id="proximity-card"
+        type="button"
+        class="tappable-prox-card rounded-2xl px-3.5 py-2 text-center shadow-2xl border-2 border-amber-300/85 bg-slate-950/92 backdrop-blur-md active:scale-95 transition cursor-pointer"
+      >
         <div id="proximity-quiz-badge" class="hidden text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-0.5">
           ✨ Unit 5 Golden Quiz Item
         </div>
         <div id="proximity-title-en" class="text-xs sm:text-sm font-bold text-white leading-tight"></div>
         <div id="proximity-title-vi" class="text-[11px] sm:text-xs font-medium text-amber-200 leading-tight"></div>
-        <div id="proximity-action-hint" class="mt-1 inline-block rounded bg-amber-400/20 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-amber-300 border border-amber-400/40">
-          [Space / E / Chạm] Nhặt
+        <div id="proximity-action-hint" class="mt-1 inline-block rounded-lg bg-amber-400 text-slate-950 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black shadow">
+          👆 Chạm để Nhặt
         </div>
-      </div>
+      </button>
     </div>
 
     <!-- TOP HUD (Mobile Safe-Area + Responsive Compact Mobile & Rich Desktop) -->
@@ -145,7 +149,7 @@
     <!-- Toast Feedback Banner -->
     <div id="toast-container" class="fixed top-24 sm:top-28 left-1/2 -translate-x-1/2 z-30 w-[92vw] max-w-md pointer-events-none"></div>
 
-    <!-- MOBA MOBILE TOUCH CONTROLS (Left Virtual Analog Joystick + Right Action Skill Orb) -->
+    <!-- MOBA MOBILE TOUCH CONTROLS (Left Virtual Analog Joystick + Direct Touch on 3D Trash/Bins) -->
     <div id="moba-controls" class="moba-controls-layer">
       <!-- Left MOBA Analog Joystick -->
       <div id="joystick-zone" class="joystick-zone">
@@ -158,17 +162,14 @@
         </div>
       </div>
 
-      <!-- Right MOBA Skill Cluster (Carried Item Badge + Big Circular Action Orb) -->
+      <!-- Right Compact Carried Status Pill (Tap trash/bins directly in 3D; tap this pill to put down item) -->
       <div class="moba-skill-cluster">
-        <div id="moba-carrying-pill" class="tet-glass rounded-full px-3 py-1 text-[11px] font-bold text-amber-200 max-w-[175px] truncate">
-          🤲 Chưa cầm rác
-        </div>
-
-        <button id="btn-moba-action" type="button" class="moba-action-btn moba-btn-idle">
-          <span id="moba-action-icon" class="text-2xl leading-none">✋</span>
-          <span id="moba-action-label" class="text-[11px] font-black text-slate-950 uppercase tracking-tight mt-0.5 leading-none">
-            Nhặt
-          </span>
+        <button
+          id="moba-carrying-pill"
+          type="button"
+          class="tet-glass rounded-2xl px-3.5 py-2 text-xs font-extrabold text-amber-200 max-w-[210px] text-right active:scale-95 transition cursor-pointer shadow-xl"
+        >
+          👆 Chạm vào rác / thùng rác
         </button>
       </div>
     </div>
