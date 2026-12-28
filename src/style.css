@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    background-color: #18121e;
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  }
+
+  input {
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: auto;
+  }
+}
+
+#game-canvas-container canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+}
+
+/* Festive Tet Glass Card */
+.tet-glass {
+  background: rgba(24, 15, 28, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.tet-modal-card {
+  background: linear-gradient(160deg, rgba(38, 14, 18, 0.97) 0%, rgba(20, 24, 38, 0.98) 100%);
+  border: 2px solid rgba(250, 204, 21, 0.65);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), 0 0 35px rgba(250, 204, 21, 0.18);
+  touch-action: pan-y;
+}
+
+.modal-scroll {
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+@keyframes floatPulse {
+  0%, 100% {
+    transform: translate(-50%, -100%) translateY(0px);
+  }
+  50% {
+    transform: translate(-50%, -100%) translateY(-5px);
+  }
+}
+
+.floating-3d-label {
+  position: fixed;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  animation: floatPulse 1.8s ease-in-out infinite;
+  z-index: 25;
+}
+
+@keyframes toastSlide {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.95);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0px) scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.97);
+  }
+}
+
+.toast-animate {
+  animation: toastSlide 2.7s ease forwards;
+}
+
+@keyframes shakeInput {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+
+.shake-error {
+  animation: shakeInput 0.36s ease;
+}
+
+/* --- MOBA VIRTUAL JOYSTICK & SKILL BUTTON --- */
+.moba-controls-layer {
+  display: none;
+}
+
+/* Automatically show MOBA touch controls on mobile, tablets, or touch devices */
+@media (pointer: coarse), (max-width: 1024px) {
+  .moba-controls-layer {
+    display: block;
+  }
+  .desktop-footer-controls {
+    display: none !important;
+  }
+}
+
+body.force-touch-ui .moba-controls-layer {
+  display: block;
+}
+body.force-touch-ui .desktop-footer-controls {
+  display: none !important;
+}
+
+.joystick-zone {
+  position: fixed;
+  left: 16px;
+  bottom: 18px;
+  width: 156px;
+  height: 156px;
+  z-index: 30;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joystick-base {
+  position: relative;
+  width: 126px;
+  height: 126px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.45) 0%, rgba(15, 23, 42, 0.78) 100%);
+  border: 2.5px solid rgba(250, 204, 21, 0.42);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(250, 204, 21, 0.12);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.joystick-base.joystick-active {
+  border-color: rgba(250, 204, 21, 0.92);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6), 0 0 22px rgba(250, 204, 21, 0.35), inset 0 0 20px rgba(250, 204, 21, 0.22);
+}
+
+.joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 32% 30%, #fef08a 0%, #f59e0b 55%, #dc2626 100%);
+  border: 2.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), 0 0 14px rgba(250, 204, 21, 0.45);
+  pointer-events: none;
+}
+
+.moba-skill-cluster {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  touch-action: none;
+}
+
+@keyframes mobaPulseRing {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55), 0 10px 25px rgba(0, 0, 0, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(250, 204, 21, 0), 0 10px 25px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.moba-action-btn {
+  width: 88px;
+  height: 88px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 28%, #fde047 0%, #f59e0b 52%, #ea580c 100%);
+  border: 3.5px solid #fef9c3;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, filter 0.15s ease;
+  touch-action: manipulation;
+}
+
+.moba-action-btn:active {
+  transform: scale(0.91);
+}
+
+.moba-action-btn.moba-btn-ready {
+  animation: mobaPulseRing 1.35s infinite;
+}
+
+.moba-action-btn.moba-btn-idle {
+  background: radial-gradient(circle at 30% 28%, rgba(51, 65, 85, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border-color: rgba(250, 204, 21, 0.38);
+  opacity: 0.85;
+}

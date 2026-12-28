@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Green Tet 3D: Cool the Planet | Tết Xanh: Dọn Nhà Giảm Nhiệt</title>
+  </head>
+  <body class="text-white antialiased">
+    <!-- 3D WebGL Canvas Mount -->
+    <div id="game-canvas-container" class="fixed inset-0 z-0"></div>
+
+    <!-- Floating Proximity Label in 3D Viewport -->
+    <div id="proximity-label" class="floating-3d-label hidden">
+      <div id="proximity-card" class="rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 text-center shadow-2xl border border-amber-300/70 bg-slate-950/90 backdrop-blur-md">
+        <div id="proximity-quiz-badge" class="hidden text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-0.5">
+          ✨ Unit 5 Golden Quiz Item
+        </div>
+        <div id="proximity-title-en" class="text-xs sm:text-sm font-bold text-white leading-tight"></div>
+        <div id="proximity-title-vi" class="text-[11px] sm:text-xs font-medium text-amber-200 leading-tight"></div>
+        <div id="proximity-action-hint" class="mt-1 inline-block rounded bg-amber-400/20 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-amber-300 border border-amber-400/40">
+          [Space / E / Chạm] Nhặt
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP HUD (Responsive Compact Mobile + Rich Desktop) -->
+    <header id="hud-top" class="fixed top-0 inset-x-0 z-20 p-2 sm:p-3.5 pointer-events-none">
+      <div class="mx-auto max-w-6xl space-y-1.5 sm:space-y-0 sm:grid sm:grid-cols-12 sm:gap-2.5 items-center">
+        <!-- Center Status Bar (Shown first on mobile: Player, Timer, Score, Leaderboard & Audio buttons) -->
+        <div class="sm:col-span-5 sm:order-2 tet-glass rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center justify-between gap-2 pointer-events-auto">
+          <!-- Logged-in Player Pill -->
+          <button
+            id="btn-switch-player-hud"
+            type="button"
+            title="Đổi người chơi / Switch Player"
+            class="flex items-center gap-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-amber-300/30 px-2.5 py-1 text-left transition cursor-pointer max-w-[125px] sm:max-w-[150px]"
+          >
+            <span class="text-sm">👤</span>
+            <div class="truncate">
+              <div class="text-[9px] uppercase tracking-wider text-amber-300 font-bold leading-none">Người chơi</div>
+              <div id="hud-player-name" class="text-xs font-extrabold text-white truncate leading-tight">Khách</div>
+            </div>
+          </button>
+
+          <!-- Countdown Timer -->
+          <div class="text-center">
+            <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-amber-300 leading-none">
+              ⏰ Giao Thừa
+            </div>
+            <div id="hud-timer" class="text-lg sm:text-xl font-black tracking-tight text-white tabular-nums leading-tight">
+              03:00
+            </div>
+          </div>
+
+          <!-- Green Lì Xì Score -->
+          <div class="text-right">
+            <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-rose-300 leading-none">
+              🧧 Điểm
+            </div>
+            <div id="hud-score" class="text-lg sm:text-xl font-black text-amber-300 tabular-nums leading-tight">
+              0
+            </div>
+          </div>
+
+          <!-- Leaderboard & Sound Buttons -->
+          <div class="flex items-center gap-1">
+            <button
+              id="btn-open-leaderboard-hud"
+              type="button"
+              title="Bảng Xếp Hạng / Leaderboard"
+              class="rounded-xl bg-amber-400/20 hover:bg-amber-400/35 active:scale-95 border border-amber-300/50 px-2 py-1.5 text-xs sm:text-sm font-black text-amber-200 transition cursor-pointer"
+            >
+              🏆
+            </button>
+            <button
+              id="btn-sound-toggle"
+              type="button"
+              title="Bật/Tắt âm thanh"
+              class="rounded-xl bg-amber-400/15 hover:bg-amber-400/30 active:scale-95 border border-amber-300/40 px-2 py-1.5 text-xs sm:text-sm transition cursor-pointer"
+            >
+              🔊
+            </button>
+          </div>
+        </div>
+
+        <!-- Bars Row on Mobile (2 columns side-by-side on mobile, split left/right on desktop) -->
+        <div class="grid grid-cols-2 gap-1.5 sm:contents">
+          <!-- 1. Cleaning Progress Bar (0% - 100%) -->
+          <div class="sm:col-span-3 sm:order-1 tet-glass rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 pointer-events-auto">
+            <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">
+              <span class="text-emerald-300 truncate">🧹 Dọn Tết</span>
+              <span id="hud-progress-text" class="text-emerald-200 font-extrabold tabular-nums">0% (0/19)</span>
+            </div>
+            <div class="w-full h-2 sm:h-2.5 bg-slate-800/90 rounded-full overflow-hidden border border-emerald-500/30">
+              <div
+                id="hud-progress-bar"
+                class="h-full bg-gradient-to-r from-emerald-500 via-green-400 to-amber-300 transition-all duration-300"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+
+          <!-- 3. Global Temperature Thermometer Bar (Starts at 1.5°C) -->
+          <div class="sm:col-span-4 sm:order-3 tet-glass rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 pointer-events-auto">
+            <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">
+              <span class="text-orange-300 truncate">🌡️ Nhiệt độ <span class="hidden md:inline text-slate-300 font-normal">(Max 2.5°C)</span></span>
+              <span id="hud-temp-text" class="text-amber-300 font-extrabold tabular-nums">+1.50°C</span>
+            </div>
+            <div class="relative w-full h-2 sm:h-2.5 bg-slate-800/90 rounded-full overflow-hidden border border-orange-500/30">
+              <div
+                id="hud-temp-bar"
+                class="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-red-600 transition-all duration-300"
+                style="width: 45%"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast Feedback Banner -->
+    <div id="toast-container" class="fixed top-24 sm:top-28 left-1/2 -translate-x-1/2 z-30 w-[92vw] max-w-md pointer-events-none"></div>
+
+    <!-- MOBA MOBILE TOUCH CONTROLS (Left Virtual Analog Joystick + Right Action Skill Orb) -->
+    <div id="moba-controls" class="moba-controls-layer">
+      <!-- Left MOBA Analog Joystick -->
+      <div id="joystick-zone" class="joystick-zone">
+        <div id="joystick-base" class="joystick-base">
+          <!-- Directional chevrons -->
+          <span class="absolute top-1.5 left-1/2 -translate-x-1/2 text-[10px] text-amber-300/60 font-black pointer-events-none">▲</span>
+          <span class="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] text-amber-300/60 font-black pointer-events-none">▼</span>
+          <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-amber-300/60 font-black pointer-events-none">◀</span>
+          <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-amber-300/60 font-black pointer-events-none">▶</span>
+          <!-- Movable Thumb Knob -->
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Compact Bin Color Legend at bottom center on mobile -->
+      <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden sm:flex items-center gap-1.5 tet-glass rounded-full px-3 py-1 text-[10px] font-bold">
+        <span class="text-green-300">🌿 Hữu cơ</span>
+        <span class="text-slate-500">•</span>
+        <span class="text-blue-300">♻️ Tái chế</span>
+        <span class="text-slate-500">•</span>
+        <span class="text-red-300">☣️ Độc hại</span>
+      </div>
+
+      <!-- Right MOBA Skill Cluster (Carried Item Badge + Big Circular Action Orb) -->
+      <div class="moba-skill-cluster">
+        <div id="moba-carrying-pill" class="tet-glass rounded-full px-3 py-1 text-[11px] font-bold text-amber-200 max-w-[175px] truncate">
+          🤲 Chưa cầm rác
+        </div>
+
+        <button id="btn-moba-action" type="button" class="moba-action-btn moba-btn-idle">
+          <span id="moba-action-icon" class="text-2xl leading-none">✋</span>
+          <span id="moba-action-label" class="text-[11px] font-black text-slate-950 uppercase tracking-tight mt-0.5 leading-none">
+            Nhặt
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- DESKTOP BOTTOM HUD: Carried Item Status & Controls Guide -->
+    <footer class="desktop-footer-controls fixed bottom-0 inset-x-0 z-20 p-3 sm:p-4 pointer-events-none">
+      <div class="mx-auto max-w-6xl flex flex-wrap items-end justify-between gap-3">
+        <!-- Controls & Bin Legend -->
+        <div class="tet-glass rounded-2xl px-3.5 py-2.5 text-xs space-y-1.5 pointer-events-auto">
+          <div class="flex flex-wrap items-center gap-2 text-slate-200">
+            <span class="rounded bg-slate-800 px-2 py-0.5 font-bold text-amber-300 border border-amber-400/30">WASD / Mũi tên</span>
+            <span>Di chuyển</span>
+            <span class="text-slate-500">•</span>
+            <span class="rounded bg-slate-800 px-2 py-0.5 font-bold text-amber-300 border border-amber-400/30">Space / E / Click</span>
+            <span>Nhặt &amp; Phân loại rác</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span class="inline-flex items-center gap-1 rounded-full bg-green-600/30 border border-green-400/50 px-2 py-0.5 text-green-300">
+              🌿 Green: ORGANIC (Hữu cơ)
+            </span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-blue-600/30 border border-blue-400/50 px-2 py-0.5 text-blue-300">
+              ♻️ Blue: RECYCLE (Tái chế)
+            </span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-red-600/30 border border-red-400/50 px-2 py-0.5 text-red-300">
+              ☣️ Red: HAZARDOUS (Độc hại)
+            </span>
+          </div>
+        </div>
+
+        <!-- Currently Carrying Pill + Quick Action Button -->
+        <div class="flex items-center gap-2.5 pointer-events-auto">
+          <div id="carrying-panel" class="tet-glass rounded-2xl px-4 py-2.5 flex items-center gap-3">
+            <span class="text-xl" id="carrying-icon">🤲</span>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">In Hands • Đang cầm</div>
+              <div id="carrying-name" class="text-sm font-bold text-slate-200">Empty (Chưa cầm rác)</div>
+            </div>
+          </div>
+
+          <button
+            id="btn-action"
+            type="button"
+            class="rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-95 text-slate-950 font-black px-5 py-3 text-sm shadow-lg border border-amber-200 transition cursor-pointer"
+          >
+            ✋ Pick Up (Space)
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- START & PLAYER LOGIN MODAL -->
+    <div id="start-modal" class="fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
+      <div class="tet-modal-card modal-scroll max-h-[92vh] max-w-xl w-full rounded-3xl p-5 sm:p-7 text-center relative">
+        <div class="inline-flex items-center gap-2 rounded-full bg-amber-400/15 border border-amber-300/40 px-3 py-1 text-[11px] sm:text-xs font-bold text-amber-300 mb-2">
+          🌸 Tiếng Anh 11 • Unit 5: Global Warming
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-rose-400 leading-tight">
+          Green Tet 3D: Cool the Planet
+        </h1>
+        <p class="text-sm sm:text-base font-bold text-amber-200 mt-0.5">
+          Tết Xanh: Dọn Nhà Giảm Nhiệt
+        </p>
+
+        <!-- PLAYER LOGIN BOX -->
+        <div class="mt-4 rounded-2xl bg-slate-950/70 border border-amber-400/45 p-4 text-left">
+          <label for="player-name-input" class="block text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">
+            👤 Đăng nhập tên người chơi (Ghi danh Bảng Xếp Hạng)
+          </label>
+          <div class="relative flex items-center gap-2">
+            <input
+              id="player-name-input"
+              type="text"
+              maxlength="24"
+              autocomplete="off"
+              placeholder="Nhập tên của bạn (VD: Minh Anh 11A1)..."
+              class="w-full rounded-xl bg-slate-900/95 border border-amber-300/40 focus:border-amber-300 focus:outline-none px-3.5 py-2.5 text-sm sm:text-base font-bold text-white placeholder-slate-400"
+            />
+            <button
+              id="btn-clear-name"
+              type="button"
+              title="Xóa để nhập tên người chơi mới"
+              class="shrink-0 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2.5 text-xs font-bold text-slate-200 cursor-pointer"
+            >
+              Đổi tên
+            </button>
+          </div>
+          <p id="login-error-msg" class="hidden text-xs font-bold text-rose-400 mt-1.5">
+            ⚠️ Vui lòng nhập tên của bạn trước khi bắt đầu tính điểm!
+          </p>
+        </div>
+
+        <!-- Mini Top 3 Leaderboard Preview on Start Screen -->
+        <div class="mt-3.5 rounded-2xl bg-white/5 border border-white/10 p-3 text-left">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+              🏆 Top Cao Thủ Dọn Tết Xanh
+            </span>
+            <button
+              id="btn-open-leaderboard-start"
+              type="button"
+              class="text-xs font-bold text-sky-300 hover:text-sky-200 underline cursor-pointer"
+            >
+              Xem tất cả (<span id="start-lb-count">0</span>)
+            </button>
+          </div>
+          <div id="start-lb-preview" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3.5 text-left text-xs">
+          <div class="rounded-xl bg-white/5 border border-white/10 p-2.5">
+            <div class="font-bold text-amber-300 mb-0.5">🕹️ Điều khiển</div>
+            <p class="text-slate-300"><strong>PC:</strong> WASD + Space/Click.<br /><strong>Điện thoại:</strong> Joystick MOBA + Nút Nhặt.</p>
+          </div>
+          <div class="rounded-xl bg-white/5 border border-amber-400/30 p-2.5">
+            <div class="font-bold text-yellow-300 mb-0.5">✨ Rác Vàng Quiz</div>
+            <p class="text-slate-300">Trả lời câu hỏi <strong>Unit 5</strong> để nhận <strong>+100 điểm</strong> &amp; giảm nhiệt sâu!</p>
+          </div>
+          <div class="rounded-xl bg-white/5 border border-white/10 p-2.5">
+            <div class="font-bold text-emerald-300 mb-0.5">🏆 Đua Top BXH</div>
+            <p class="text-slate-300">Phân loại đúng + dọn xong sớm được cộng <strong>thưởng thời gian &amp; giảm nhiệt</strong>!</p>
+          </div>
+        </div>
+
+        <button
+          id="btn-start-game"
+          type="button"
+          class="mt-5 w-full rounded-2xl bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 hover:from-red-500 hover:to-amber-400 active:scale-98 px-6 py-3.5 text-base font-black text-white shadow-xl border border-amber-300/60 transition cursor-pointer"
+        >
+          🏮 Đăng Nhập &amp; Bắt Đầu Chơi
+        </button>
+      </div>
+    </div>
+
+    <!-- QUIZ MODAL (Grade 11 English Unit 5) -->
+    <div id="quiz-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-3 sm:p-4">
+      <div class="tet-modal-card modal-scroll max-h-[92vh] max-w-2xl w-full rounded-3xl p-5 sm:p-7">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <span id="quiz-category" class="rounded-full bg-amber-400/20 border border-amber-300/50 px-3 py-1 text-[11px] sm:text-xs font-extrabold text-amber-300">
+            Unit 5 • Global Warming
+          </span>
+          <span class="text-[11px] sm:text-xs font-semibold text-emerald-300 bg-emerald-950/80 border border-emerald-500/30 rounded-full px-2.5 py-1">
+            ⏸️ Tạm dừng giờ
+          </span>
+        </div>
+
+        <div id="quiz-item-context" class="text-xs text-amber-200/90 mb-1.5 font-medium"></div>
+
+        <h2 id="quiz-question" class="text-base sm:text-xl font-bold text-white leading-snug mb-4"></h2>
+
+        <div id="quiz-options" class="space-y-2"></div>
+
+        <!-- Immediate Bilingual Explanation Feedback -->
+        <div id="quiz-feedback" class="hidden mt-4 rounded-2xl p-3.5 sm:p-4 border">
+          <div id="quiz-feedback-header" class="font-black text-sm mb-1"></div>
+          <p id="quiz-explanation-en" class="text-xs sm:text-sm text-white leading-relaxed"></p>
+          <p id="quiz-explanation-vi" class="text-xs text-amber-200 mt-1 leading-relaxed"></p>
+          <button
+            id="btn-quiz-continue"
+            type="button"
+            class="mt-3.5 w-full rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black py-2.5 text-sm shadow transition cursor-pointer"
+          >
+            Tiếp tục dọn Tết • Continue (Space / Chạm)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- END / VICTORY / GAME OVER MODAL WITH SCORE BREAKDOWN & LEADERBOARD -->
+    <div id="end-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+      <div class="tet-modal-card modal-scroll max-h-[92vh] max-w-xl w-full rounded-3xl p-5 sm:p-7 text-center">
+        <div id="end-badge" class="inline-block rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider mb-1.5"></div>
+        <h2 id="end-title" class="text-2xl sm:text-3xl font-black text-amber-300"></h2>
+        <p id="end-subtitle" class="text-xs sm:text-sm text-slate-200 mt-1.5 leading-relaxed"></p>
+
+        <!-- Player Rank & Score Breakdown -->
+        <div id="end-rank-banner" class="mt-3 rounded-xl bg-amber-400/15 border border-amber-300/45 px-3 py-2 text-xs sm:text-sm font-extrabold text-amber-200"></div>
+
+        <div class="grid grid-cols-3 gap-2 my-3.5">
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-2.5">
+            <div class="text-[10px] text-slate-300 uppercase font-bold">Đã dọn</div>
+            <div id="end-stat-clean" class="text-lg sm:text-xl font-black text-emerald-300 mt-0.5">100%</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-2.5">
+            <div class="text-[10px] text-slate-300 uppercase font-bold">Nhiệt độ</div>
+            <div id="end-stat-temp" class="text-lg sm:text-xl font-black text-sky-300 mt-0.5">1.10°C</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-2.5">
+            <div class="text-[10px] text-slate-300 uppercase font-bold">Tổng Điểm</div>
+            <div id="end-stat-score" class="text-lg sm:text-xl font-black text-amber-300 mt-0.5">1200</div>
+          </div>
+        </div>
+
+        <div id="end-score-breakdown" class="text-[11px] sm:text-xs text-slate-300 mb-2"></div>
+        <div id="end-quiz-summary" class="text-xs text-amber-200 mb-3.5 font-semibold"></div>
+
+        <!-- Embedded Top 5 Leaderboard -->
+        <div class="rounded-2xl bg-slate-950/65 border border-amber-400/30 p-3 text-left mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🏆 Bảng Xếp Hạng Người Chơi</span>
+            <button id="btn-open-leaderboard-end" type="button" class="text-xs font-bold text-sky-300 hover:text-sky-200 underline cursor-pointer">
+              Xem đầy đủ
+            </button>
+          </div>
+          <div id="end-lb-list" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button
+            id="btn-admire-fireworks"
+            type="button"
+            class="hidden sm:flex-1 rounded-2xl bg-white/10 hover:bg-white/20 border border-amber-300/40 text-amber-200 font-bold py-3 px-3 text-xs sm:text-sm transition cursor-pointer items-center justify-center gap-1"
+          >
+            🎆 Ngắm Pháo Hoa
+          </button>
+          <button
+            id="btn-switch-player-end"
+            type="button"
+            class="flex-1 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/50 text-sky-200 font-extrabold py-3 px-3 text-xs sm:text-sm transition cursor-pointer"
+          >
+            👤 Người Chơi Khác
+          </button>
+          <button
+            id="btn-play-again"
+            type="button"
+            class="flex-1 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500 hover:from-emerald-400 hover:to-amber-400 text-slate-950 font-black py-3 px-4 text-sm sm:text-base shadow-xl transition cursor-pointer"
+          >
+            🔄 Chơi Lại
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FULL LEADERBOARD MODAL -->
+    <div id="leaderboard-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-4">
+      <div class="tet-modal-card modal-scroll max-h-[90vh] max-w-xl w-full rounded-3xl p-5 sm:p-7">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-amber-300 flex items-center gap-2">
+              <span>🏆</span> Bảng Xếp Hạng Tết Xanh
+            </h2>
+            <p class="text-xs text-slate-300 mt-0.5">Thành tích cao nhất của mỗi người chơi (Lưu tự động trên thiết bị)</p>
+          </div>
+          <button
+            id="btn-close-leaderboard"
+            type="button"
+            class="rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-1.5 text-sm font-bold text-white cursor-pointer"
+          >
+            ✕ Đóng
+          </button>
+        </div>
+
+        <div id="full-leaderboard-list" class="space-y-2 max-h-[52vh] overflow-y-auto pr-1"></div>
+
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
+          <button
+            id="btn-reset-leaderboard"
+            type="button"
+            class="rounded-xl bg-red-950/70 hover:bg-red-900/80 border border-red-400/40 px-3 py-2 text-xs font-bold text-rose-300 cursor-pointer"
+          >
+            🗑️ Xóa Bảng Xếp Hạng
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-lb-switch-player"
+              type="button"
+              class="rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-300/50 px-3.5 py-2 text-xs font-extrabold text-sky-200 cursor-pointer"
+            >
+              👤 Đổi Người Chơi Mới
+            </button>
+            <button
+              id="btn-close-leaderboard-bottom"
+              type="button"
+              class="rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-black text-slate-950 cursor-pointer"
+            >
+              Tiếp tục
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
