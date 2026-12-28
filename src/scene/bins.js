@@ -1,84 +1,13 @@
 import * as THREE from 'three';
 import { BIN_TYPES } from '../data/trashItems.js';
 
-function drawBinVectorBadge(ctx, cx, cy, category) {
-  ctx.save();
-  ctx.translate(cx, cy);
-
-  // Crisp white circular badge backdrop
-  ctx.beginPath();
-  ctx.arc(0, 0, 24, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-  ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = '#ffffff';
-  ctx.stroke();
-
-  ctx.strokeStyle = '#ffffff';
-  ctx.fillStyle = '#ffffff';
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  if (category === BIN_TYPES.ORGANIC) {
-    // Stylized Vector Leaf
-    ctx.beginPath();
-    ctx.moveTo(-10, 11);
-    ctx.quadraticCurveTo(-11, -9, 12, -12);
-    ctx.quadraticCurveTo(11, 10, -10, 11);
-    ctx.fill();
-    ctx.strokeStyle = '#16a34a';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(-9, 10);
-    ctx.quadraticCurveTo(1, 0, 8, -8);
-    ctx.stroke();
-  } else if (category === BIN_TYPES.RECYCLE) {
-    // Stylized Recycle Loop Arrows
-    ctx.lineWidth = 3.2;
-    for (let i = 0; i < 3; i++) {
-      ctx.save();
-      ctx.rotate((i * Math.PI * 2) / 3);
-      ctx.beginPath();
-      ctx.arc(0, 0, 13, -0.55, 0.95);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(9, 12);
-      ctx.lineTo(15, 9);
-      ctx.lineTo(12, 3);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-  } else {
-    // Stylized Hazard Warning Triangle + Exclamation
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, -13);
-    ctx.lineTo(14, 11);
-    ctx.lineTo(-14, 11);
-    ctx.closePath();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(0, -5);
-    ctx.lineTo(0, 3);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(0, 7.5, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.restore();
-}
-
-function createBinSignTexture(titleEN, titleVI, hexColor, category) {
+function createBinSignTexture(titleEN, titleVI, hexColor) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 220;
   const ctx = canvas.getContext('2d');
 
-  // Rounded card background
+  // Card background
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, 512, 220);
 
@@ -90,23 +19,16 @@ function createBinSignTexture(titleEN, titleVI, hexColor, category) {
   ctx.fillStyle = hexColor;
   ctx.fillRect(14, 14, 484, 88);
 
-  // Draw crisp vector icon + English label centered cleanly
-  ctx.font = 'bold 36px sans-serif';
-  const textWidth = ctx.measureText(titleEN).width;
-  const totalWidth = 58 + textWidth;
-  const startX = (512 - totalWidth) / 2;
-
-  drawBinVectorBadge(ctx, startX + 22, 58, category);
-
+  // Clean centered English label (no icons)
   ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'left';
+  ctx.font = 'bold 40px sans-serif';
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(titleEN, startX + 56, 59);
+  ctx.fillText(titleEN, 256, 59);
 
   // Vietnamese subtitle
   ctx.fillStyle = '#fef08a';
   ctx.font = 'bold 36px sans-serif';
-  ctx.textAlign = 'center';
   ctx.fillText(titleVI, 256, 154);
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -201,7 +123,7 @@ export function createSortingBins(scene, obstacles) {
     });
 
     const signLabelEN = spec.category === BIN_TYPES.HAZARDOUS ? 'HAZARDOUS' : spec.titleEN;
-    const signTex = createBinSignTexture(signLabelEN, spec.titleVI, spec.hex, spec.category);
+    const signTex = createBinSignTexture(signLabelEN, spec.titleVI, spec.hex);
 
     const frontPlaque = new THREE.Mesh(
       new THREE.PlaneGeometry(0.92, 0.46),

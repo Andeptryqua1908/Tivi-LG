@@ -16,7 +16,6 @@ import {
 } from './leaderboard.js';
 import { createMobaJoystick } from './joystick.js';
 import { VOCAB_LIBRARY, GRAMMAR_LIBRARY } from './data/libraryData.js';
-import { LUCIDE_ICON_MAP, lucideSvg, CUSTOM_SVGS, initStaticIcons } from './icons.js';
 
 // --- GAME CONSTANTS ---
 const TOTAL_TRASH_COUNT = 19;
@@ -90,7 +89,6 @@ const dom = {
   tempBar: document.getElementById('hud-temp-bar'),
   btnSound: document.getElementById('btn-sound-toggle'),
   btnAction: document.getElementById('btn-action'),
-  carryingIcon: document.getElementById('carrying-icon'),
   carryingName: document.getElementById('carrying-name'),
   toastContainer: document.getElementById('toast-container'),
 
@@ -238,14 +236,17 @@ function shuffle(arr) {
   return copy;
 }
 
-// Render all static Lucide & custom Tet vector icons in index.html
-initStaticIcons();
-
 // --- RENDER LEADERBOARD UI ---
-function getRankMedal(rank) {
-  if (rank === 1) return CUSTOM_SVGS.medal1('w-5 h-5 inline-block shrink-0');
-  if (rank === 2) return CUSTOM_SVGS.medal2('w-5 h-5 inline-block shrink-0');
-  if (rank === 3) return CUSTOM_SVGS.medal3('w-5 h-5 inline-block shrink-0');
+function getRankBadge(rank) {
+  if (rank === 1) {
+    return '<span class="inline-block rounded-md bg-amber-400 text-slate-950 px-1.5 py-0.5 text-[10px] font-black">#1</span>';
+  }
+  if (rank === 2) {
+    return '<span class="inline-block rounded-md bg-slate-300 text-slate-950 px-1.5 py-0.5 text-[10px] font-black">#2</span>';
+  }
+  if (rank === 3) {
+    return '<span class="inline-block rounded-md bg-amber-600 text-white px-1.5 py-0.5 text-[10px] font-black">#3</span>';
+  }
   return `<span class="text-xs font-black text-slate-300">#${rank}</span>`;
 }
 
@@ -260,8 +261,6 @@ function renderLeaderboardRows(entries, limit = null) {
 
   const slice = limit ? entries.slice(0, limit) : entries;
   const activeKey = (state.playerName || '').trim().toLowerCase();
-  const tempSvg = lucideSvg(LUCIDE_ICON_MAP.ThermometerSun, 'w-3 h-3 inline-block text-orange-300 -mt-0.5');
-  const clockSvg = lucideSvg(LUCIDE_ICON_MAP.Clock, 'w-3 h-3 inline-block text-emerald-300 -mt-0.5');
 
   return slice
     .map((entry, idx) => {
@@ -276,24 +275,20 @@ function renderLeaderboardRows(entries, limit = null) {
       return `
         <div class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${rowStyle}">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="w-6 flex items-center justify-center shrink-0">${getRankMedal(rank)}</span>
+            <span class="w-7 flex items-center justify-center shrink-0">${getRankBadge(rank)}</span>
             <div class="min-w-0">
               <div class="font-extrabold text-white truncate flex items-center gap-1.5">
                 <span class="truncate">${escapeHtml(entry.name)}</span>
                 ${isMe ? '<span class="rounded bg-amber-400 px-1.5 py-0.2 text-[9px] font-black text-slate-950 shrink-0">BẠN</span>' : ''}
               </div>
-              <div class="text-[10px] text-slate-300 flex items-center gap-1 flex-wrap">
-                <span>Dọn ${entry.cleanPct}%</span>
-                <span>•</span>
-                <span class="inline-flex items-center gap-0.5">${tempSvg} +${Number(entry.globalTemp).toFixed(2)}°C</span>
-                <span>•</span>
-                <span>Quiz ${entry.quizzesCorrect ?? 0}/${entry.quizzesAnswered ?? 0}</span>
+              <div class="text-[10px] text-slate-300">
+                Dọn ${entry.cleanPct}% • Nhiệt độ +${Number(entry.globalTemp).toFixed(2)}°C • Quiz ${entry.quizzesCorrect ?? 0}/${entry.quizzesAnswered ?? 0}
               </div>
             </div>
           </div>
           <div class="text-right shrink-0">
             <div class="text-sm font-black text-amber-300 tabular-nums">${entry.score} đ</div>
-            <div class="text-[10px] text-emerald-300 tabular-nums inline-flex items-center gap-1">${clockSvg} dư ${formatTime(entry.timeLeft || 0)}</div>
+            <div class="text-[10px] text-emerald-300 tabular-nums">Còn dư ${formatTime(entry.timeLeft || 0)}</div>
           </div>
         </div>
       `;
@@ -599,16 +594,10 @@ function showToast(title, subtitle, tone = 'success') {
     error: 'bg-red-950/95 border-red-400 text-red-200',
     info: 'bg-amber-950/95 border-amber-400 text-amber-200'
   };
-  const iconHtml =
-    tone === 'success'
-      ? lucideSvg(LUCIDE_ICON_MAP.CheckCircle2, 'w-4 h-4 text-emerald-300 shrink-0')
-      : tone === 'error'
-        ? lucideSvg(LUCIDE_ICON_MAP.Wind, 'w-4 h-4 text-rose-300 shrink-0')
-        : CUSTOM_SVGS.lantern('w-4 h-4 shrink-0');
 
   dom.toastContainer.innerHTML = `
     <div class="toast-animate rounded-2xl border-2 px-4 py-2 text-center shadow-2xl ${colors[tone] || colors.info}">
-      <div class="text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5">${iconHtml}<span>${escapeHtml(title)}</span></div>
+      <div class="text-xs sm:text-sm font-black">${escapeHtml(title)}</div>
       ${subtitle ? `<div class="text-[11px] sm:text-xs opacity-90 mt-0.5">${escapeHtml(subtitle)}</div>` : ''}
     </div>
   `;
@@ -765,40 +754,24 @@ function updateHUD() {
 }
 
 function updateActionButtonsUI() {
-  const rotateSvg = lucideSvg(LUCIDE_ICON_MAP.RotateCcw, 'w-4 h-4 shrink-0');
-  const handSvg = lucideSvg(LUCIDE_ICON_MAP.Hand, 'w-4 h-4 shrink-0');
-  const pointerSvg = lucideSvg(LUCIDE_ICON_MAP.Pointer, 'w-4 h-4 text-amber-300 shrink-0');
-  const trashBinSvg = lucideSvg(LUCIDE_ICON_MAP.Trash2, 'w-4 h-4 shrink-0');
-
   if (state.phase === 'WON' || state.phase === 'LOST') {
-    dom.btnAction.innerHTML = `${rotateSvg}<span>Chơi Lại</span>`;
-    dom.mobaCarryingPill.innerHTML = `${rotateSvg}<span>Chạm vào đây để Chơi Lại</span>`;
+    dom.btnAction.textContent = 'Chơi Lại';
+    dom.mobaCarryingPill.textContent = 'Chạm vào đây để Chơi Lại';
     return;
   }
 
   if (!state.carriedItem) {
-    dom.carryingIcon.innerHTML = handSvg;
     dom.carryingName.textContent = 'Empty (Chưa cầm rác)';
-    dom.btnAction.innerHTML = `${handSvg}<span>Pick Up (Space)</span>`;
-    dom.mobaCarryingPill.innerHTML = state.nearestTrash
-      ? `${pointerSvg}<span>Chạm vào rác / nhãn nổi để nhặt</span>`
-      : `${pointerSvg}<span>Chạm trực tiếp vào rác để nhặt</span>`;
+    dom.btnAction.textContent = 'Pick Up (Space)';
+    dom.mobaCarryingPill.textContent = state.nearestTrash
+      ? 'Chạm vào rác / nhãn nổi để nhặt'
+      : 'Chạm trực tiếp vào rác để nhặt';
   } else {
-    const catIcon =
-      state.carriedItem.category === BIN_TYPES.ORGANIC
-        ? lucideSvg(LUCIDE_ICON_MAP.Leaf, 'w-4 h-4 text-green-300 shrink-0')
-        : state.carriedItem.category === BIN_TYPES.RECYCLE
-          ? lucideSvg(LUCIDE_ICON_MAP.Recycle, 'w-4 h-4 text-blue-300 shrink-0')
-          : lucideSvg(LUCIDE_ICON_MAP.TriangleAlert, 'w-4 h-4 text-red-300 shrink-0');
-
-    dom.carryingIcon.innerHTML = catIcon;
     dom.carryingName.textContent = `${state.carriedItem.nameEN} (${state.carriedItem.nameVI})`;
-    dom.btnAction.innerHTML = state.activeBin
-      ? `${trashBinSvg}<span>Sort in Bin (Space)</span>`
-      : `${handSvg}<span>Drop Item (Space)</span>`;
-    dom.mobaCarryingPill.innerHTML = state.activeBin
-      ? `${pointerSvg}<span>Chạm thùng ${state.activeBin.category} để bỏ</span>`
-      : `${catIcon}<span class="truncate">${escapeHtml(state.carriedItem.nameVI)} • [Đặt xuống]</span>`;
+    dom.btnAction.textContent = state.activeBin ? 'Sort in Bin (Space)' : 'Drop Item (Space)';
+    dom.mobaCarryingPill.textContent = state.activeBin
+      ? `Chạm thùng ${state.activeBin.category} để bỏ`
+      : `Đang cầm: ${state.carriedItem.nameVI} (Đặt xuống)`;
   }
 }
 
@@ -816,7 +789,7 @@ function openQuizModal(trashItem) {
   const q = state.quizDeck.pop();
 
   dom.quizCategory.textContent = `Grade 11 Unit 5 • ${q.category}`;
-  dom.quizItemContext.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.Sparkles, 'w-3.5 h-3.5 text-amber-300 shrink-0')}<span>Vật phẩm Vàng: ${escapeHtml(trashItem.nameEN)} (${escapeHtml(trashItem.nameVI)})</span>`;
+  dom.quizItemContext.textContent = `Vật phẩm Vàng: ${trashItem.nameEN} (${trashItem.nameVI})`;
   dom.quizQuestion.textContent = q.question;
   dom.quizFeedback.classList.add('hidden');
   dom.quizOptions.innerHTML = '';
@@ -858,8 +831,8 @@ function handleQuizAnswer(question, chosenIndex, clickedBtn) {
     particles.spawnCleanSparkles(player.root.position, 0xfacc15);
 
     dom.quizFeedback.className = 'mt-4 rounded-2xl p-3.5 sm:p-4 border bg-emerald-950/75 border-emerald-400/60';
-    dom.quizFeedbackHeader.className = 'font-black text-sm mb-1.5 text-emerald-300 flex items-center gap-1.5';
-    dom.quizFeedbackHeader.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.CheckCircle2, 'w-4 h-4 text-emerald-300 shrink-0')}<span>Chính xác! Giảm -0.08°C &amp; +100 Điểm Lì Xì Xanh!</span>`;
+    dom.quizFeedbackHeader.className = 'font-black text-sm mb-1.5 text-emerald-300';
+    dom.quizFeedbackHeader.textContent = 'Chính xác! Giảm -0.08°C & +100 Điểm Lì Xì Xanh!';
   } else {
     clickedBtn.className =
       'w-full text-left rounded-2xl bg-red-600/35 border-2 border-red-400 px-3.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-base font-bold text-red-100';
@@ -868,12 +841,12 @@ function handleQuizAnswer(question, chosenIndex, clickedBtn) {
     particles.spawnSootCloud(player.root.position);
 
     dom.quizFeedback.className = 'mt-4 rounded-2xl p-3.5 sm:p-4 border bg-red-950/75 border-red-400/60';
-    dom.quizFeedbackHeader.className = 'font-black text-sm mb-1.5 text-rose-300 flex items-center gap-1.5';
-    dom.quizFeedbackHeader.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.XCircle, 'w-4 h-4 text-rose-300 shrink-0')}<span>Chưa đúng! Muội than phát thải (+0.14°C)</span>`;
+    dom.quizFeedbackHeader.className = 'font-black text-sm mb-1.5 text-rose-300';
+    dom.quizFeedbackHeader.textContent = 'Chưa đúng! Muội than phát thải (+0.14°C)';
   }
 
-  dom.quizExplanationEN.innerHTML = `${CUSTOM_SVGS.flagEN('w-4 h-3 inline-block shrink-0 rounded-[2px] mt-1')}<span>${escapeHtml(question.explanationEN)}</span>`;
-  dom.quizExplanationVI.innerHTML = `${CUSTOM_SVGS.flagVN('w-4 h-3 inline-block shrink-0 rounded-[2px] mt-0.5')}<span>${escapeHtml(question.explanationVI)}</span>`;
+  dom.quizExplanationEN.innerHTML = `<strong class="text-sky-300">EN:</strong> ${escapeHtml(question.explanationEN)}`;
+  dom.quizExplanationVI.innerHTML = `<strong class="text-amber-300">VI:</strong> ${escapeHtml(question.explanationVI)}`;
   dom.quizFeedback.classList.remove('hidden');
   updateHUD();
 }
@@ -1047,7 +1020,7 @@ function triggerEndGame(won, failReason = '') {
   dom.endStatTemp.textContent = `+${state.globalTemp.toFixed(2)}°C`;
   dom.endStatScore.textContent = state.score;
 
-  dom.endRankBanner.innerHTML = `${getRankMedal(lbResult.rank)}<span>Người chơi: ${escapeHtml(state.playerName)} • Hạng #${lbResult.rank}/${lbResult.entries.length} ${lbResult.isNewBest ? '(Kỷ lục mới!)' : `(Kỷ lục cá nhân: ${lbResult.playerEntry.score} đ)`}</span>`;
+  dom.endRankBanner.textContent = `Người chơi: ${state.playerName} • Hạng #${lbResult.rank}/${lbResult.entries.length} ${lbResult.isNewBest ? '(Kỷ lục mới!)' : `(Kỷ lục cá nhân: ${lbResult.playerEntry.score} đ)`}`;
 
   if (won) {
     dom.endScoreBreakdown.textContent = `Chi tiết điểm: Phân loại & Quiz ${basePlayScore} đ + Thưởng thời gian (${formatTime(state.timeLeft)}) +${timeBonus} đ + Thưởng giảm nhiệt +${coolingBonus} đ`;
@@ -1055,7 +1028,7 @@ function triggerEndGame(won, failReason = '') {
     dom.endScoreBreakdown.textContent = `Điểm đạt được: ${state.score} đ (Hoàn thành 100% trước Giao Thừa để nhận thêm điểm thưởng thời gian & giảm nhiệt!)`;
   }
 
-  dom.endQuizSummary.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.BookOpen, 'w-4 h-4 text-amber-300 shrink-0')}<span>Tiếng Anh 11 Unit 5 Quiz: Đúng ${state.quizzesCorrect} / ${state.quizzesAnswered} câu</span>`;
+  dom.endQuizSummary.textContent = `Tiếng Anh 11 Unit 5 Quiz: Đúng ${state.quizzesCorrect} / ${state.quizzesAnswered} câu`;
 
   if (won) {
     sound.playVictory();
@@ -1069,8 +1042,8 @@ function triggerEndGame(won, failReason = '') {
     }
 
     dom.endBadge.className =
-      'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider mb-1.5 bg-emerald-500/25 text-emerald-300 border border-emerald-400/50';
-    dom.endBadge.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.Sparkles, 'w-3.5 h-3.5')}<span>Chúc Mừng Năm Mới • Tết Xanh Giảm Nhiệt!</span>`;
+      'inline-block rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider mb-1.5 bg-emerald-500/25 text-emerald-300 border border-emerald-400/50';
+    dom.endBadge.textContent = 'Chúc Mừng Năm Mới • Tết Xanh Giảm Nhiệt!';
     dom.endTitle.textContent = 'Nhà Sạch Tinh Tươm & Trái Đất Mát Lành!';
     dom.endSubtitle.textContent =
       'Xuất sắc! Bạn đã phân loại sạch rác Tết trước Giao Thừa, ngăn chặn khí mê-tan và muội than giúp cây mai vàng nở rực rỡ!';
@@ -1081,8 +1054,8 @@ function triggerEndGame(won, failReason = '') {
     dom.btnAdmireFireworks.classList.add('hidden');
     dom.btnAdmireFireworks.classList.remove('inline-flex');
     dom.endBadge.className =
-      'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider mb-1.5 bg-red-500/25 text-rose-300 border border-red-400/50';
-    dom.endBadge.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.ThermometerSun, 'w-3.5 h-3.5')}<span>Cảnh Báo Nhiệt Độ • Thử Lại Nhé!</span>`;
+      'inline-block rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider mb-1.5 bg-red-500/25 text-rose-300 border border-red-400/50';
+    dom.endBadge.textContent = 'Cảnh Báo Nhiệt Độ • Thử Lại Nhé!';
     dom.endTitle.textContent = 'Chưa Kịp Dọn Xong Đón Giao Thừa!';
     dom.endSubtitle.textContent =
       failReason || 'Đã hết giờ trước khi toàn bộ rác Tết được phân loại! Hãy thử lại để nâng cao điểm trên Bảng Xếp Hạng nhé.';
@@ -1117,27 +1090,20 @@ function updateFloatingLabel() {
 
     if (item.isQuizItem && !item.quizTriggered) {
       dom.proxQuizBadge.classList.remove('hidden');
-      dom.proxQuizBadge.classList.add('flex');
     } else {
       dom.proxQuizBadge.classList.add('hidden');
-      dom.proxQuizBadge.classList.remove('flex');
     }
     dom.proxTitleEN.textContent = item.nameEN;
     dom.proxTitleVI.textContent = item.nameVI;
-    dom.proxHint.innerHTML = isTouchMode
-      ? `${lucideSvg(LUCIDE_ICON_MAP.Pointer, 'w-3 h-3')}<span>Chạm để Nhặt Rác</span>`
-      : `${lucideSvg(LUCIDE_ICON_MAP.Hand, 'w-3 h-3')}<span>[Space / E / Click] Pick Up</span>`;
+    dom.proxHint.textContent = isTouchMode ? 'Chạm để Nhặt Rác' : '[Space / E / Click] Pick Up';
   } else if (state.carriedItem && state.activeBin) {
     targetPos = state.activeBin.position.clone();
     targetPos.y += 2.95;
 
     dom.proxQuizBadge.classList.add('hidden');
-    dom.proxQuizBadge.classList.remove('flex');
     dom.proxTitleEN.textContent = `Sort into ${state.activeBin.fullLabel}`;
     dom.proxTitleVI.textContent = `Đang cầm: ${state.carriedItem.nameVI}`;
-    dom.proxHint.innerHTML = isTouchMode
-      ? `${lucideSvg(LUCIDE_ICON_MAP.Pointer, 'w-3 h-3')}<span>Chạm để Bỏ Vào Thùng</span>`
-      : `${lucideSvg(LUCIDE_ICON_MAP.Trash2, 'w-3 h-3')}<span>[Space / E / Click] Drop in Bin</span>`;
+    dom.proxHint.textContent = isTouchMode ? 'Chạm để Bỏ Vào Thùng' : '[Space / E / Click] Drop in Bin';
   }
 
   if (!targetPos) {
@@ -1472,23 +1438,21 @@ document.querySelectorAll('.waste-filter-btn').forEach((btn) => {
 
 let resetConfirmPending = false;
 let resetConfirmTimer = null;
-const resetDefaultHtml = `${lucideSvg(LUCIDE_ICON_MAP.Trash2, 'w-3.5 h-3.5')}<span>Xóa BXH</span>`;
-const resetWarnHtml = `${lucideSvg(LUCIDE_ICON_MAP.TriangleAlert, 'w-3.5 h-3.5')}<span>Bấm lần nữa để xóa</span>`;
 
 dom.btnResetLb.addEventListener('click', () => {
   if (!resetConfirmPending) {
     resetConfirmPending = true;
-    dom.btnResetLb.innerHTML = resetWarnHtml;
+    dom.btnResetLb.textContent = 'Bấm lần nữa để xóa';
     if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
     resetConfirmTimer = setTimeout(() => {
       resetConfirmPending = false;
-      dom.btnResetLb.innerHTML = resetDefaultHtml;
+      dom.btnResetLb.textContent = 'Xóa BXH';
     }, 3200);
     return;
   }
   resetConfirmPending = false;
   if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
-  dom.btnResetLb.innerHTML = resetDefaultHtml;
+  dom.btnResetLb.textContent = 'Xóa BXH';
   clearLeaderboard();
   refreshAllLeaderboardViews();
   showToast('Đã làm mới Bảng Xếp Hạng!', 'Sẵn sàng cho lượt thi đấu mới.', 'info');
@@ -1497,7 +1461,7 @@ dom.btnResetLb.addEventListener('click', () => {
 dom.btnAdmireFireworks.addEventListener('click', () => {
   dom.endModal.classList.add('hidden');
   dom.endModal.classList.remove('flex');
-  showToast('Chúc Mừng Năm Mới!', 'Nhấn "Chơi Lại" hoặc biểu tượng Cúp bất cứ lúc nào.', 'success');
+  showToast('Chúc Mừng Năm Mới!', 'Nhấn "Chơi Lại" hoặc nút BXH bất cứ lúc nào.', 'success');
 });
 
 dom.btnAction.addEventListener('click', handleInteractAction);
@@ -1505,9 +1469,7 @@ dom.btnQuizContinue.addEventListener('click', closeQuizModal);
 
 dom.btnSound.addEventListener('click', () => {
   const muted = sound.toggleMute();
-  dom.btnSound.innerHTML = muted
-    ? lucideSvg(LUCIDE_ICON_MAP.VolumeX, 'w-4 h-4 text-rose-300')
-    : lucideSvg(LUCIDE_ICON_MAP.Volume2, 'w-4 h-4 text-amber-200');
+  dom.btnSound.textContent = muted ? 'Tắt âm' : 'Bật âm';
 });
 
 function handleViewportResize() {
