@@ -142,11 +142,15 @@ export function createEnvironment(scene) {
   const hemiLight = new THREE.HemisphereLight(0xffe4b5, 0x7c2d12, 0.65);
   scene.add(hemiLight);
 
+  const isMobileGPU =
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 900);
+
   const sunLight = new THREE.DirectionalLight(0xffd28a, 1.35);
   sunLight.position.set(12, 18, 10);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.width = 2048;
-  sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.mapSize.width = isMobileGPU ? 1024 : 2048;
+  sunLight.shadow.mapSize.height = isMobileGPU ? 1024 : 2048;
   sunLight.shadow.camera.near = 1;
   sunLight.shadow.camera.far = 50;
   const d = 15;

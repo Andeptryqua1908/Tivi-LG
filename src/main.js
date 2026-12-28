@@ -15,6 +15,7 @@ import {
   clearLeaderboard
 } from './leaderboard.js';
 import { createMobaJoystick } from './joystick.js';
+import { VOCAB_LIBRARY, GRAMMAR_LIBRARY } from './data/libraryData.js';
 
 // --- GAME CONSTANTS ---
 const TOTAL_TRASH_COUNT = 19;
@@ -34,9 +35,15 @@ const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerH
 const cameraOffset = new THREE.Vector3(0, 12.2, 12.6);
 camera.position.set(0, 13, 15);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const isMobileDevice =
+  window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 900;
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: !isMobileDevice || window.devicePixelRatio <= 2,
+  powerPreference: 'high-performance'
+});
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -62,6 +69,7 @@ scene.add(clickMarker);
 const dom = {
   hudPlayerName: document.getElementById('hud-player-name'),
   btnSwitchPlayerHud: document.getElementById('btn-switch-player-hud'),
+  btnOpenLibHud: document.getElementById('btn-open-library-hud'),
   btnOpenLbHud: document.getElementById('btn-open-leaderboard-hud'),
 
   progressText: document.getElementById('hud-progress-text'),
@@ -100,7 +108,17 @@ const dom = {
   startLbCount: document.getElementById('start-lb-count'),
   startLbPreview: document.getElementById('start-lb-preview'),
   btnOpenLbStart: document.getElementById('btn-open-leaderboard-start'),
+  btnOpenLibStart: document.getElementById('btn-open-library-start'),
   btnStart: document.getElementById('btn-start-game'),
+
+  // Mobile-Compatible Library Modal
+  libModal: document.getElementById('library-modal'),
+  libContentBody: document.getElementById('library-content-body'),
+  libVocabToolbar: document.getElementById('lib-vocab-toolbar'),
+  libWasteToolbar: document.getElementById('lib-waste-toolbar'),
+  libSearchInput: document.getElementById('lib-search-input'),
+  btnCloseLib: document.getElementById('btn-close-library'),
+  btnCloseLibBottom: document.getElementById('btn-close-library-bottom'),
 
   // Quiz Modal
   quizModal: document.getElementById('quiz-modal'),
@@ -299,6 +317,8 @@ function closeLeaderboardModal() {
 
 function openSwitchPlayerScreen(clearInput = true) {
   joystick.reset();
+  dom.libModal.classList.add('hidden');
+  dom.libModal.classList.remove('flex');
   dom.lbModal.classList.add('hidden');
   dom.lbModal.classList.remove('flex');
   dom.endModal.classList.add('hidden');
@@ -317,6 +337,228 @@ function openSwitchPlayerScreen(clearInput = true) {
   dom.loginErrorMsg.classList.add('hidden');
   dom.startModal.classList.remove('hidden');
   setTimeout(() => dom.playerNameInput.focus(), 60);
+}
+
+// --- MOBILE-COMPATIBLE UNIT 5 & WASTE SORTING LIBRARY ---
+const libState = {
+  tab: 'vocab', // 'vocab' | 'grammar' | 'waste'
+  searchQuery: '',
+  wasteFilter: 'ALL',
+  phaseBeforeLib: 'START'
+};
+
+function speakEnglish(text) {
+  sound.playTick();
+  if ('speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = 0.94;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore if device browser blocks TTS
+    }
+  }
+}
+
+function renderLibraryContent() {
+  // Update active tab styling
+  document.querySelectorAll('.lib-tab-btn').forEach((btn) => {
+    const isActive = btn.dataset.libTab === libState.tab;
+    btn.className = isActive
+      ? 'lib-tab-btn min-h-[42px] rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-amber-400 text-slate-950 shadow'
+      : 'lib-tab-btn min-h-[42px] rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer text-slate-200 hover:bg-white/10';
+  });
+
+  dom.libVocabToolbar.classList.toggle('hidden', libState.tab !== 'vocab');
+  dom.libWasteToolbar.classList.toggle('hidden', libState.tab !== 'waste');
+
+  if (libState.tab === 'vocab') {
+    const q = libState.searchQuery.trim().toLowerCase();
+    const filtered = VOCAB_LIBRARY.filter(
+      (item) =>
+        !q ||
+        item.word.toLowerCase().includes(q) ||
+        item.meaningVI.toLowerCase().includes(q) ||
+        item.exampleEN.toLowerCase().includes(q)
+    );
+
+    if (filtered.length === 0) {
+      dom.libContentBody.innerHTML = `
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-5 text-center text-sm text-slate-400">
+          Không tìm thấy từ vựng phù hợp với "${escapeHtml(libState.searchQuery)}".
+        </div>
+      `;
+      return;
+    }
+
+    dom.libContentBody.innerHTML = filtered
+      .map(
+        (v) => `
+        <div class="rounded-2xl bg-white/6 border border-amber-300/25 p-3.5 sm:p-4 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-base sm:text-lg font-black text-amber-300">${escapeHtml(v.word)}</span>
+                <span class="text-xs text-slate-300 font-mono">${escapeHtml(v.ipa)}</span>
+                <span class="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">${escapeHtml(v.pos)}</span>
+              </div>
+              <div class="text-sm font-bold text-emerald-300 mt-0.5">${escapeHtml(v.meaningVI)}</div>
+            </div>
+            <button
+              type="button"
+              data-speak="${escapeHtml(v.word.replace(/\s*\(.*?\)/, ''))}"
+              class="speak-btn shrink-0 min-h-[40px] min-w-[44px] rounded-xl bg-amber-400/20 hover:bg-amber-400/35 active:scale-95 border border-amber-300/50 px-3 py-1.5 text-xs font-extrabold text-amber-200 cursor-pointer"
+            >
+              🔊 Đọc
+            </button>
+          </div>
+          <div class="rounded-xl bg-slate-950/60 border border-white/10 px-3 py-2 text-xs space-y-0.5">
+            <div class="text-slate-100 font-medium">🇬🇧 ${escapeHtml(v.exampleEN)}</div>
+            <div class="text-amber-200/90">🇻🇳 ${escapeHtml(v.exampleVI)}</div>
+          </div>
+        </div>
+      `
+      )
+      .join('');
+  } else if (libState.tab === 'grammar') {
+    dom.libContentBody.innerHTML = GRAMMAR_LIBRARY.map(
+      (g) => `
+        <div class="rounded-2xl bg-white/6 border border-amber-300/25 p-3.5 sm:p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-black text-amber-300">${escapeHtml(g.title)}</h3>
+            <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${g.badgeColor}">${escapeHtml(g.badge)}</span>
+          </div>
+          <div class="rounded-xl bg-slate-950/80 border border-amber-400/30 px-3 py-2 text-xs sm:text-sm font-mono font-bold text-yellow-200">
+            📐 Công thức: ${escapeHtml(g.formula)}
+          </div>
+          <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm text-slate-200 leading-relaxed">
+            ${g.usageVI.map((u) => `<li>${escapeHtml(u)}</li>`).join('')}
+          </ul>
+          <div class="space-y-1.5">
+            ${g.examples
+              .map(
+                (ex) => `
+              <div class="rounded-xl bg-slate-950/60 border border-white/10 px-3 py-2 text-xs flex items-start justify-between gap-2">
+                <div class="space-y-0.5">
+                  <div class="font-bold text-white">🇬🇧 ${escapeHtml(ex.en)}</div>
+                  <div class="text-amber-200/90">🇻🇳 ${escapeHtml(ex.vi)}</div>
+                </div>
+                <button
+                  type="button"
+                  data-speak="${escapeHtml(ex.en)}"
+                  class="speak-btn shrink-0 min-h-[36px] min-w-[38px] rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 px-2 py-1 text-xs cursor-pointer"
+                  title="Nghe câu ví dụ"
+                >
+                  🔊
+                </button>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+    ).join('');
+  } else {
+    // Waste Sorting Guide Tab
+    document.querySelectorAll('.waste-filter-btn').forEach((btn) => {
+      const active = btn.dataset.wasteFilter === libState.wasteFilter;
+      if (active) {
+        btn.classList.add('ring-2', 'ring-amber-300', 'scale-102');
+      } else {
+        btn.classList.remove('ring-2', 'ring-amber-300', 'scale-102');
+      }
+    });
+
+    const items = TRASH_CATALOG.filter(
+      (item) => libState.wasteFilter === 'ALL' || item.category === libState.wasteFilter
+    );
+
+    dom.libContentBody.innerHTML = items
+      .map((item) => {
+        const binMeta =
+          item.category === BIN_TYPES.ORGANIC
+            ? {
+                label: '🌿 Thùng Xanh Lá • ORGANIC (Hữu cơ)',
+                style: 'bg-green-600/25 border-green-400/50 text-green-300'
+              }
+            : item.category === BIN_TYPES.RECYCLE
+              ? {
+                  label: '♻️ Thùng Xanh Dương • RECYCLE (Tái chế)',
+                  style: 'bg-blue-600/25 border-blue-400/50 text-blue-300'
+                }
+              : {
+                  label: '☣️ Thùng Đỏ • HAZARDOUS (Độc hại)',
+                  style: 'bg-red-600/25 border-red-400/50 text-red-300'
+                };
+
+        return `
+          <div class="rounded-2xl bg-white/6 border border-white/15 p-3.5 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-sm sm:text-base font-black text-white">${escapeHtml(item.nameEN)}</div>
+                <div class="text-xs sm:text-sm font-bold text-amber-200">${escapeHtml(item.nameVI)}</div>
+              </div>
+              <button
+                type="button"
+                data-speak="${escapeHtml(item.nameEN)}"
+                class="speak-btn shrink-0 min-h-[38px] min-w-[42px] rounded-xl bg-amber-400/15 hover:bg-amber-400/30 active:scale-95 border border-amber-300/40 px-2.5 py-1 text-xs font-bold text-amber-200 cursor-pointer"
+              >
+                🔊
+              </button>
+            </div>
+            <div>
+              <span class="inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${binMeta.style}">
+                ${binMeta.label}
+              </span>
+            </div>
+            <p class="text-xs text-slate-200 bg-slate-950/60 rounded-xl px-3 py-2 border border-white/10">
+              🌍 ${escapeHtml(item.tip)}
+            </p>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  // Bind pronunciation buttons
+  dom.libContentBody.querySelectorAll('.speak-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      speakEnglish(btn.dataset.speak || '');
+    });
+  });
+}
+
+function openLibraryModal(defaultTab = null) {
+  if (defaultTab) libState.tab = defaultTab;
+  if (state.phase !== 'PAUSED_LIB') {
+    libState.phaseBeforeLib = state.phase;
+    if (state.phase === 'PLAYING') {
+      state.phase = 'PAUSED_LIB';
+      joystick.reset();
+    }
+  }
+  renderLibraryContent();
+  dom.libContentBody.scrollTop = 0;
+  dom.libModal.classList.remove('hidden');
+  dom.libModal.classList.add('flex');
+}
+
+function closeLibraryModal() {
+  if ('speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // ignore
+    }
+  }
+  dom.libModal.classList.add('hidden');
+  dom.libModal.classList.remove('flex');
+  if (state.phase === 'PAUSED_LIB') {
+    state.phase = libState.phaseBeforeLib;
+  }
 }
 
 // --- TOAST NOTIFICATIONS ---
@@ -892,7 +1134,7 @@ function updateFloatingLabel() {
 
 // --- INPUT LISTENERS (KEYBOARD + MOBA TOUCH + PC RAYCAST CLICK) ---
 window.addEventListener('keydown', (e) => {
-  // Do not hijack keys while typing player's name in login box
+  // Do not hijack keys while typing in login box or library search input
   if (document.activeElement === dom.playerNameInput) {
     if (e.code === 'Enter') {
       e.preventDefault();
@@ -900,12 +1142,24 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (document.activeElement === dom.libSearchInput) {
+    if (e.code === 'Escape') {
+      dom.libSearchInput.blur();
+    }
+    return;
+  }
 
   keys[e.code] = true;
 
-  if (e.code === 'Escape' && !dom.lbModal.classList.contains('hidden')) {
-    closeLeaderboardModal();
-    return;
+  if (e.code === 'Escape') {
+    if (!dom.libModal.classList.contains('hidden')) {
+      closeLibraryModal();
+      return;
+    }
+    if (!dom.lbModal.classList.contains('hidden')) {
+      closeLeaderboardModal();
+      return;
+    }
   }
 
   if (e.code === 'Space' || e.code === 'KeyE') {
@@ -1046,6 +1300,33 @@ dom.btnOpenLbEnd.addEventListener('click', openLeaderboardModal);
 dom.btnCloseLb.addEventListener('click', closeLeaderboardModal);
 dom.btnCloseLbBottom.addEventListener('click', closeLeaderboardModal);
 
+// Mobile Library Modal Listeners
+dom.btnOpenLibHud.addEventListener('click', () => openLibraryModal());
+dom.btnOpenLibStart.addEventListener('click', () => openLibraryModal());
+dom.btnCloseLib.addEventListener('click', closeLibraryModal);
+dom.btnCloseLibBottom.addEventListener('click', closeLibraryModal);
+
+document.querySelectorAll('.lib-tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    libState.tab = btn.dataset.libTab;
+    renderLibraryContent();
+    dom.libContentBody.scrollTop = 0;
+  });
+});
+
+dom.libSearchInput.addEventListener('input', () => {
+  libState.searchQuery = dom.libSearchInput.value;
+  renderLibraryContent();
+});
+
+document.querySelectorAll('.waste-filter-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    libState.wasteFilter = btn.dataset.wasteFilter;
+    renderLibraryContent();
+    dom.libContentBody.scrollTop = 0;
+  });
+});
+
 dom.btnResetLb.addEventListener('click', () => {
   if (window.confirm('Bạn có chắc muốn xóa toàn bộ Bảng Xếp Hạng để bắt đầu lượt thi mới không?')) {
     clearLeaderboard();
@@ -1068,11 +1349,21 @@ dom.btnSound.addEventListener('click', () => {
   dom.btnSound.textContent = muted ? '🔇' : '🔊';
 });
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+function handleViewportResize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(w, h);
+}
+
+window.addEventListener('resize', handleViewportResize);
+window.addEventListener('orientationchange', () => {
+  setTimeout(handleViewportResize, 120);
 });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', handleViewportResize);
+}
 
 // --- MAIN ANIMATION LOOP ---
 const clock = new THREE.Clock();
