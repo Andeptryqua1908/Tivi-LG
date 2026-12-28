@@ -16,6 +16,7 @@ import {
 } from './leaderboard.js';
 import { createMobaJoystick } from './joystick.js';
 import { VOCAB_LIBRARY, GRAMMAR_LIBRARY } from './data/libraryData.js';
+import { LUCIDE_ICON_MAP, lucideSvg, CUSTOM_SVGS, initStaticIcons } from './icons.js';
 
 // --- GAME CONSTANTS ---
 const TOTAL_TRASH_COUNT = 19;
@@ -237,12 +238,15 @@ function shuffle(arr) {
   return copy;
 }
 
+// Render all static Lucide & custom Tet vector icons in index.html
+initStaticIcons();
+
 // --- RENDER LEADERBOARD UI ---
 function getRankMedal(rank) {
-  if (rank === 1) return '🥇';
-  if (rank === 2) return '🥈';
-  if (rank === 3) return '🥉';
-  return `#${rank}`;
+  if (rank === 1) return CUSTOM_SVGS.medal1('w-5 h-5 inline-block shrink-0');
+  if (rank === 2) return CUSTOM_SVGS.medal2('w-5 h-5 inline-block shrink-0');
+  if (rank === 3) return CUSTOM_SVGS.medal3('w-5 h-5 inline-block shrink-0');
+  return `<span class="text-xs font-black text-slate-300">#${rank}</span>`;
 }
 
 function renderLeaderboardRows(entries, limit = null) {
@@ -256,6 +260,8 @@ function renderLeaderboardRows(entries, limit = null) {
 
   const slice = limit ? entries.slice(0, limit) : entries;
   const activeKey = (state.playerName || '').trim().toLowerCase();
+  const tempSvg = lucideSvg(LUCIDE_ICON_MAP.ThermometerSun, 'w-3 h-3 inline-block text-orange-300 -mt-0.5');
+  const clockSvg = lucideSvg(LUCIDE_ICON_MAP.Clock, 'w-3 h-3 inline-block text-emerald-300 -mt-0.5');
 
   return slice
     .map((entry, idx) => {
@@ -270,20 +276,24 @@ function renderLeaderboardRows(entries, limit = null) {
       return `
         <div class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${rowStyle}">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="w-6 text-center font-black text-amber-300 shrink-0">${getRankMedal(rank)}</span>
+            <span class="w-6 flex items-center justify-center shrink-0">${getRankMedal(rank)}</span>
             <div class="min-w-0">
               <div class="font-extrabold text-white truncate flex items-center gap-1.5">
                 <span class="truncate">${escapeHtml(entry.name)}</span>
                 ${isMe ? '<span class="rounded bg-amber-400 px-1.5 py-0.2 text-[9px] font-black text-slate-950 shrink-0">BẠN</span>' : ''}
               </div>
-              <div class="text-[10px] text-slate-300">
-                Dọn ${entry.cleanPct}% • 🌡️ +${Number(entry.globalTemp).toFixed(2)}°C • Quiz ${entry.quizzesCorrect ?? 0}/${entry.quizzesAnswered ?? 0}
+              <div class="text-[10px] text-slate-300 flex items-center gap-1 flex-wrap">
+                <span>Dọn ${entry.cleanPct}%</span>
+                <span>•</span>
+                <span class="inline-flex items-center gap-0.5">${tempSvg} +${Number(entry.globalTemp).toFixed(2)}°C</span>
+                <span>•</span>
+                <span>Quiz ${entry.quizzesCorrect ?? 0}/${entry.quizzesAnswered ?? 0}</span>
               </div>
             </div>
           </div>
           <div class="text-right shrink-0">
             <div class="text-sm font-black text-amber-300 tabular-nums">${entry.score} đ</div>
-            <div class="text-[10px] text-emerald-300 tabular-nums">⏱️ dư ${formatTime(entry.timeLeft || 0)}</div>
+            <div class="text-[10px] text-emerald-300 tabular-nums inline-flex items-center gap-1">${clockSvg} dư ${formatTime(entry.timeLeft || 0)}</div>
           </div>
         </div>
       `;
@@ -342,6 +352,7 @@ function openSwitchPlayerScreen(clearInput = true) {
     dom.playerNameInput.value = state.playerName || '';
   }
   dom.loginErrorMsg.classList.add('hidden');
+  dom.loginErrorMsg.classList.remove('flex');
   dom.startModal.classList.remove('hidden');
   setTimeout(() => dom.playerNameInput.focus(), 60);
 }
@@ -374,12 +385,16 @@ function renderLibraryContent() {
   document.querySelectorAll('.lib-tab-btn').forEach((btn) => {
     const isActive = btn.dataset.libTab === libState.tab;
     btn.className = isActive
-      ? 'lib-tab-btn min-h-[42px] rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-amber-400 text-slate-950 shadow'
-      : 'lib-tab-btn min-h-[42px] rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer text-slate-200 hover:bg-white/10';
+      ? 'lib-tab-btn min-h-[42px] rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-amber-400 text-slate-950 shadow inline-flex items-center justify-center gap-1.5'
+      : 'lib-tab-btn min-h-[42px] rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer text-slate-200 hover:bg-white/10 inline-flex items-center justify-center gap-1.5';
   });
 
   dom.libVocabToolbar.classList.toggle('hidden', libState.tab !== 'vocab');
   dom.libWasteToolbar.classList.toggle('hidden', libState.tab !== 'waste');
+
+  const speakerIcon = lucideSvg(LUCIDE_ICON_MAP.Volume2, 'w-3.5 h-3.5 inline-block shrink-0');
+  const flagEN = CUSTOM_SVGS.flagEN('w-4 h-3 inline-block shrink-0 rounded-[2px] mt-0.5');
+  const flagVN = CUSTOM_SVGS.flagVN('w-4 h-3 inline-block shrink-0 rounded-[2px] mt-0.5');
 
   if (libState.tab === 'vocab') {
     const q = libState.searchQuery.trim().toLowerCase();
@@ -416,20 +431,22 @@ function renderLibraryContent() {
             <button
               type="button"
               data-speak="${escapeHtml(v.word.replace(/\s*\(.*?\)/, ''))}"
-              class="speak-btn shrink-0 min-h-[40px] min-w-[44px] rounded-xl bg-amber-400/20 hover:bg-amber-400/35 active:scale-95 border border-amber-300/50 px-3 py-1.5 text-xs font-extrabold text-amber-200 cursor-pointer"
+              class="speak-btn shrink-0 min-h-[40px] min-w-[44px] rounded-xl bg-amber-400/20 hover:bg-amber-400/35 active:scale-95 border border-amber-300/50 px-3 py-1.5 text-xs font-extrabold text-amber-200 cursor-pointer inline-flex items-center gap-1.5"
             >
-              🔊 Đọc
+              ${speakerIcon}
+              <span>Đọc</span>
             </button>
           </div>
-          <div class="rounded-xl bg-slate-950/60 border border-white/10 px-3 py-2 text-xs space-y-0.5">
-            <div class="text-slate-100 font-medium">🇬🇧 ${escapeHtml(v.exampleEN)}</div>
-            <div class="text-amber-200/90">🇻🇳 ${escapeHtml(v.exampleVI)}</div>
+          <div class="rounded-xl bg-slate-950/60 border border-white/10 px-3 py-2 text-xs space-y-1">
+            <div class="text-slate-100 font-medium flex items-start gap-2">${flagEN} <span>${escapeHtml(v.exampleEN)}</span></div>
+            <div class="text-amber-200/90 flex items-start gap-2">${flagVN} <span>${escapeHtml(v.exampleVI)}</span></div>
           </div>
         </div>
       `
       )
       .join('');
   } else if (libState.tab === 'grammar') {
+    const compassIcon = lucideSvg(LUCIDE_ICON_MAP.Compass, 'w-4 h-4 inline-block text-amber-300 shrink-0');
     dom.libContentBody.innerHTML = GRAMMAR_LIBRARY.map(
       (g) => `
         <div class="rounded-2xl bg-white/6 border border-amber-300/25 p-3.5 sm:p-4 space-y-2.5">
@@ -437,8 +454,9 @@ function renderLibraryContent() {
             <h3 class="text-sm sm:text-base font-black text-amber-300">${escapeHtml(g.title)}</h3>
             <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${g.badgeColor}">${escapeHtml(g.badge)}</span>
           </div>
-          <div class="rounded-xl bg-slate-950/80 border border-amber-400/30 px-3 py-2 text-xs sm:text-sm font-mono font-bold text-yellow-200">
-            📐 Công thức: ${escapeHtml(g.formula)}
+          <div class="rounded-xl bg-slate-950/80 border border-amber-400/30 px-3 py-2 text-xs sm:text-sm font-mono font-bold text-yellow-200 flex items-center gap-2">
+            ${compassIcon}
+            <span>Công thức: ${escapeHtml(g.formula)}</span>
           </div>
           <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm text-slate-200 leading-relaxed">
             ${g.usageVI.map((u) => `<li>${escapeHtml(u)}</li>`).join('')}
@@ -448,17 +466,17 @@ function renderLibraryContent() {
               .map(
                 (ex) => `
               <div class="rounded-xl bg-slate-950/60 border border-white/10 px-3 py-2 text-xs flex items-start justify-between gap-2">
-                <div class="space-y-0.5">
-                  <div class="font-bold text-white">🇬🇧 ${escapeHtml(ex.en)}</div>
-                  <div class="text-amber-200/90">🇻🇳 ${escapeHtml(ex.vi)}</div>
+                <div class="space-y-1">
+                  <div class="font-bold text-white flex items-start gap-2">${flagEN} <span>${escapeHtml(ex.en)}</span></div>
+                  <div class="text-amber-200/90 flex items-start gap-2">${flagVN} <span>${escapeHtml(ex.vi)}</span></div>
                 </div>
                 <button
                   type="button"
                   data-speak="${escapeHtml(ex.en)}"
-                  class="speak-btn shrink-0 min-h-[36px] min-w-[38px] rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 px-2 py-1 text-xs cursor-pointer"
+                  class="speak-btn shrink-0 min-h-[36px] min-w-[38px] rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 px-2 py-1 text-xs text-amber-200 cursor-pointer inline-flex items-center justify-center"
                   title="Nghe câu ví dụ"
                 >
-                  🔊
+                  ${speakerIcon}
                 </button>
               </div>
             `
@@ -482,22 +500,26 @@ function renderLibraryContent() {
     const items = TRASH_CATALOG.filter(
       (item) => libState.wasteFilter === 'ALL' || item.category === libState.wasteFilter
     );
+    const globeIcon = lucideSvg(LUCIDE_ICON_MAP.Globe, 'w-3.5 h-3.5 inline-block text-emerald-300 shrink-0 mt-0.5');
 
     dom.libContentBody.innerHTML = items
       .map((item) => {
         const binMeta =
           item.category === BIN_TYPES.ORGANIC
             ? {
-                label: '🌿 Thùng Xanh Lá • ORGANIC (Hữu cơ)',
+                icon: lucideSvg(LUCIDE_ICON_MAP.Leaf, 'w-3.5 h-3.5'),
+                label: 'Thùng Xanh Lá • ORGANIC (Hữu cơ)',
                 style: 'bg-green-600/25 border-green-400/50 text-green-300'
               }
             : item.category === BIN_TYPES.RECYCLE
               ? {
-                  label: '♻️ Thùng Xanh Dương • RECYCLE (Tái chế)',
+                  icon: lucideSvg(LUCIDE_ICON_MAP.Recycle, 'w-3.5 h-3.5'),
+                  label: 'Thùng Xanh Dương • RECYCLE (Tái chế)',
                   style: 'bg-blue-600/25 border-blue-400/50 text-blue-300'
                 }
               : {
-                  label: '☣️ Thùng Đỏ • HAZARDOUS (Độc hại)',
+                  icon: lucideSvg(LUCIDE_ICON_MAP.TriangleAlert, 'w-3.5 h-3.5'),
+                  label: 'Thùng Đỏ • HAZARDOUS (Độc hại)',
                   style: 'bg-red-600/25 border-red-400/50 text-red-300'
                 };
 
@@ -511,18 +533,20 @@ function renderLibraryContent() {
               <button
                 type="button"
                 data-speak="${escapeHtml(item.nameEN)}"
-                class="speak-btn shrink-0 min-h-[38px] min-w-[42px] rounded-xl bg-amber-400/15 hover:bg-amber-400/30 active:scale-95 border border-amber-300/40 px-2.5 py-1 text-xs font-bold text-amber-200 cursor-pointer"
+                class="speak-btn shrink-0 min-h-[38px] min-w-[42px] rounded-xl bg-amber-400/15 hover:bg-amber-400/30 active:scale-95 border border-amber-300/40 px-2.5 py-1 text-xs font-bold text-amber-200 cursor-pointer inline-flex items-center justify-center"
               >
-                🔊
+                ${speakerIcon}
               </button>
             </div>
             <div>
-              <span class="inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${binMeta.style}">
-                ${binMeta.label}
+              <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${binMeta.style}">
+                ${binMeta.icon}
+                <span>${binMeta.label}</span>
               </span>
             </div>
-            <p class="text-xs text-slate-200 bg-slate-950/60 rounded-xl px-3 py-2 border border-white/10">
-              🌍 ${escapeHtml(item.tip)}
+            <p class="text-xs text-slate-200 bg-slate-950/60 rounded-xl px-3 py-2 border border-white/10 flex items-start gap-2">
+              ${globeIcon}
+              <span>${escapeHtml(item.tip)}</span>
             </p>
           </div>
         `;
@@ -575,10 +599,17 @@ function showToast(title, subtitle, tone = 'success') {
     error: 'bg-red-950/95 border-red-400 text-red-200',
     info: 'bg-amber-950/95 border-amber-400 text-amber-200'
   };
+  const iconHtml =
+    tone === 'success'
+      ? lucideSvg(LUCIDE_ICON_MAP.CheckCircle2, 'w-4 h-4 text-emerald-300 shrink-0')
+      : tone === 'error'
+        ? lucideSvg(LUCIDE_ICON_MAP.Wind, 'w-4 h-4 text-rose-300 shrink-0')
+        : CUSTOM_SVGS.lantern('w-4 h-4 shrink-0');
+
   dom.toastContainer.innerHTML = `
     <div class="toast-animate rounded-2xl border-2 px-4 py-2 text-center shadow-2xl ${colors[tone] || colors.info}">
-      <div class="text-xs sm:text-sm font-black">${title}</div>
-      ${subtitle ? `<div class="text-[11px] sm:text-xs opacity-90 mt-0.5">${subtitle}</div>` : ''}
+      <div class="text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5">${iconHtml}<span>${escapeHtml(title)}</span></div>
+      ${subtitle ? `<div class="text-[11px] sm:text-xs opacity-90 mt-0.5">${escapeHtml(subtitle)}</div>` : ''}
     </div>
   `;
 }
@@ -639,6 +670,7 @@ function handleLoginAndStart() {
   const enteredName = dom.playerNameInput.value.trim();
   if (!enteredName) {
     dom.loginErrorMsg.classList.remove('hidden');
+    dom.loginErrorMsg.classList.add('flex');
     dom.playerNameInput.classList.remove('shake-error');
     void dom.playerNameInput.offsetWidth;
     dom.playerNameInput.classList.add('shake-error');
@@ -647,6 +679,7 @@ function handleLoginAndStart() {
   }
 
   dom.loginErrorMsg.classList.add('hidden');
+  dom.loginErrorMsg.classList.remove('flex');
   state.playerName = saveCurrentPlayerName(enteredName);
   dom.hudPlayerName.textContent = state.playerName;
   startNewGame();
@@ -695,7 +728,7 @@ function startNewGame() {
   dom.quizModal.classList.remove('flex');
 
   showToast(
-    `🏮 Xin chào ${state.playerName}!`,
+    `Xin chào ${state.playerName}!`,
     'Hãy nhặt và phân loại sạch 19 món rác Tết trước Giao Thừa để đua Top!',
     'info'
   );
@@ -732,32 +765,40 @@ function updateHUD() {
 }
 
 function updateActionButtonsUI() {
+  const rotateSvg = lucideSvg(LUCIDE_ICON_MAP.RotateCcw, 'w-4 h-4 shrink-0');
+  const handSvg = lucideSvg(LUCIDE_ICON_MAP.Hand, 'w-4 h-4 shrink-0');
+  const pointerSvg = lucideSvg(LUCIDE_ICON_MAP.Pointer, 'w-4 h-4 text-amber-300 shrink-0');
+  const trashBinSvg = lucideSvg(LUCIDE_ICON_MAP.Trash2, 'w-4 h-4 shrink-0');
+
   if (state.phase === 'WON' || state.phase === 'LOST') {
-    dom.btnAction.textContent = '🔄 Chơi Lại';
-    dom.mobaCarryingPill.textContent = '🔄 Chạm vào đây để Chơi Lại';
+    dom.btnAction.innerHTML = `${rotateSvg}<span>Chơi Lại</span>`;
+    dom.mobaCarryingPill.innerHTML = `${rotateSvg}<span>Chạm vào đây để Chơi Lại</span>`;
     return;
   }
 
   if (!state.carriedItem) {
-    dom.carryingIcon.textContent = '🤲';
+    dom.carryingIcon.innerHTML = handSvg;
     dom.carryingName.textContent = 'Empty (Chưa cầm rác)';
-    dom.btnAction.textContent = '✋ Pick Up (Space)';
-    dom.mobaCarryingPill.textContent = state.nearestTrash
-      ? '👆 Chạm vào rác / nhãn nổi để nhặt'
-      : '👆 Chạm trực tiếp vào rác để nhặt';
+    dom.btnAction.innerHTML = `${handSvg}<span>Pick Up (Space)</span>`;
+    dom.mobaCarryingPill.innerHTML = state.nearestTrash
+      ? `${pointerSvg}<span>Chạm vào rác / nhãn nổi để nhặt</span>`
+      : `${pointerSvg}<span>Chạm trực tiếp vào rác để nhặt</span>`;
   } else {
-    const badge =
+    const catIcon =
       state.carriedItem.category === BIN_TYPES.ORGANIC
-        ? '🍃'
+        ? lucideSvg(LUCIDE_ICON_MAP.Leaf, 'w-4 h-4 text-green-300 shrink-0')
         : state.carriedItem.category === BIN_TYPES.RECYCLE
-          ? '🥫'
-          : '⚠️';
-    dom.carryingIcon.textContent = badge;
+          ? lucideSvg(LUCIDE_ICON_MAP.Recycle, 'w-4 h-4 text-blue-300 shrink-0')
+          : lucideSvg(LUCIDE_ICON_MAP.TriangleAlert, 'w-4 h-4 text-red-300 shrink-0');
+
+    dom.carryingIcon.innerHTML = catIcon;
     dom.carryingName.textContent = `${state.carriedItem.nameEN} (${state.carriedItem.nameVI})`;
-    dom.btnAction.textContent = state.activeBin ? '🗑️ Sort in Bin (Space)' : '👇 Drop Item (Space)';
-    dom.mobaCarryingPill.textContent = state.activeBin
-      ? `👆 Chạm thùng ${state.activeBin.category} để bỏ`
-      : `${badge} ${state.carriedItem.nameVI} • [Đặt xuống]`;
+    dom.btnAction.innerHTML = state.activeBin
+      ? `${trashBinSvg}<span>Sort in Bin (Space)</span>`
+      : `${handSvg}<span>Drop Item (Space)</span>`;
+    dom.mobaCarryingPill.innerHTML = state.activeBin
+      ? `${pointerSvg}<span>Chạm thùng ${state.activeBin.category} để bỏ</span>`
+      : `${catIcon}<span class="truncate">${escapeHtml(state.carriedItem.nameVI)} • [Đặt xuống]</span>`;
   }
 }
 
@@ -775,7 +816,7 @@ function openQuizModal(trashItem) {
   const q = state.quizDeck.pop();
 
   dom.quizCategory.textContent = `Grade 11 Unit 5 • ${q.category}`;
-  dom.quizItemContext.textContent = `✨ Vật phẩm Vàng: ${trashItem.nameEN} (${trashItem.nameVI})`;
+  dom.quizItemContext.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.Sparkles, 'w-3.5 h-3.5 text-amber-300 shrink-0')}<span>Vật phẩm Vàng: ${escapeHtml(trashItem.nameEN)} (${escapeHtml(trashItem.nameVI)})</span>`;
   dom.quizQuestion.textContent = q.question;
   dom.quizFeedback.classList.add('hidden');
   dom.quizOptions.innerHTML = '';
@@ -817,8 +858,8 @@ function handleQuizAnswer(question, chosenIndex, clickedBtn) {
     particles.spawnCleanSparkles(player.root.position, 0xfacc15);
 
     dom.quizFeedback.className = 'mt-4 rounded-2xl p-3.5 sm:p-4 border bg-emerald-950/75 border-emerald-400/60';
-    dom.quizFeedbackHeader.className = 'font-black text-sm mb-1 text-emerald-300';
-    dom.quizFeedbackHeader.textContent = '✅ Chính xác! Giảm -0.08°C & +100 Điểm Lì Xì Xanh!';
+    dom.quizFeedbackHeader.className = 'font-black text-sm mb-1.5 text-emerald-300 flex items-center gap-1.5';
+    dom.quizFeedbackHeader.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.CheckCircle2, 'w-4 h-4 text-emerald-300 shrink-0')}<span>Chính xác! Giảm -0.08°C &amp; +100 Điểm Lì Xì Xanh!</span>`;
   } else {
     clickedBtn.className =
       'w-full text-left rounded-2xl bg-red-600/35 border-2 border-red-400 px-3.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-base font-bold text-red-100';
@@ -827,12 +868,12 @@ function handleQuizAnswer(question, chosenIndex, clickedBtn) {
     particles.spawnSootCloud(player.root.position);
 
     dom.quizFeedback.className = 'mt-4 rounded-2xl p-3.5 sm:p-4 border bg-red-950/75 border-red-400/60';
-    dom.quizFeedbackHeader.className = 'font-black text-sm mb-1 text-rose-300';
-    dom.quizFeedbackHeader.textContent = '❌ Chưa đúng! Muội than phát thải (+0.14°C)';
+    dom.quizFeedbackHeader.className = 'font-black text-sm mb-1.5 text-rose-300 flex items-center gap-1.5';
+    dom.quizFeedbackHeader.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.XCircle, 'w-4 h-4 text-rose-300 shrink-0')}<span>Chưa đúng! Muội than phát thải (+0.14°C)</span>`;
   }
 
-  dom.quizExplanationEN.textContent = `🇬🇧 ${question.explanationEN}`;
-  dom.quizExplanationVI.textContent = `🇻🇳 ${question.explanationVI}`;
+  dom.quizExplanationEN.innerHTML = `${CUSTOM_SVGS.flagEN('w-4 h-3 inline-block shrink-0 rounded-[2px] mt-1')}<span>${escapeHtml(question.explanationEN)}</span>`;
+  dom.quizExplanationVI.innerHTML = `${CUSTOM_SVGS.flagVN('w-4 h-3 inline-block shrink-0 rounded-[2px] mt-0.5')}<span>${escapeHtml(question.explanationVI)}</span>`;
   dom.quizFeedback.classList.remove('hidden');
   updateHUD();
 }
@@ -908,7 +949,7 @@ function sortIntoBin(bin) {
     sound.playCorrectSort();
     particles.spawnCleanSparkles(bin.position, bin.color);
     showToast(
-      `✅ Phân loại đúng: ${bin.fullLabel}! (-0.04°C • +50 điểm)`,
+      `Phân loại đúng: ${bin.fullLabel}! (-0.04°C • +50 điểm)`,
       item.tip,
       'success'
     );
@@ -934,7 +975,7 @@ function sortIntoBin(bin) {
           : 'Đỏ HAZARDOUS (Độc hại)';
 
     showToast(
-      `💨 Sai thùng! Muội than phát thải (+0.15°C • -15 điểm)`,
+      `Sai thùng! Muội than phát thải (+0.15°C • -15 điểm)`,
       `"${item.nameVI}" cần bỏ vào thùng ${rightBinName}!`,
       'error'
     );
@@ -1006,7 +1047,7 @@ function triggerEndGame(won, failReason = '') {
   dom.endStatTemp.textContent = `+${state.globalTemp.toFixed(2)}°C`;
   dom.endStatScore.textContent = state.score;
 
-  dom.endRankBanner.textContent = `${getRankMedal(lbResult.rank)} Người chơi: ${state.playerName} • Hạng #${lbResult.rank}/${lbResult.entries.length} ${lbResult.isNewBest ? '(🎉 Kỷ lục mới!)' : `(Kỷ lục cá nhân: ${lbResult.playerEntry.score} đ)`}`;
+  dom.endRankBanner.innerHTML = `${getRankMedal(lbResult.rank)}<span>Người chơi: ${escapeHtml(state.playerName)} • Hạng #${lbResult.rank}/${lbResult.entries.length} ${lbResult.isNewBest ? '(Kỷ lục mới!)' : `(Kỷ lục cá nhân: ${lbResult.playerEntry.score} đ)`}</span>`;
 
   if (won) {
     dom.endScoreBreakdown.textContent = `Chi tiết điểm: Phân loại & Quiz ${basePlayScore} đ + Thưởng thời gian (${formatTime(state.timeLeft)}) +${timeBonus} đ + Thưởng giảm nhiệt +${coolingBonus} đ`;
@@ -1014,7 +1055,7 @@ function triggerEndGame(won, failReason = '') {
     dom.endScoreBreakdown.textContent = `Điểm đạt được: ${state.score} đ (Hoàn thành 100% trước Giao Thừa để nhận thêm điểm thưởng thời gian & giảm nhiệt!)`;
   }
 
-  dom.endQuizSummary.textContent = `📘 Tiếng Anh 11 Unit 5 Quiz: Đúng ${state.quizzesCorrect} / ${state.quizzesAnswered} câu`;
+  dom.endQuizSummary.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.BookOpen, 'w-4 h-4 text-amber-300 shrink-0')}<span>Tiếng Anh 11 Unit 5 Quiz: Đúng ${state.quizzesCorrect} / ${state.quizzesAnswered} câu</span>`;
 
   if (won) {
     sound.playVictory();
@@ -1028,8 +1069,8 @@ function triggerEndGame(won, failReason = '') {
     }
 
     dom.endBadge.className =
-      'inline-block rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider mb-1.5 bg-emerald-500/25 text-emerald-300 border border-emerald-400/50';
-    dom.endBadge.textContent = '🎆 Chúc Mừng Năm Mới • Tết Xanh Giảm Nhiệt!';
+      'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider mb-1.5 bg-emerald-500/25 text-emerald-300 border border-emerald-400/50';
+    dom.endBadge.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.Sparkles, 'w-3.5 h-3.5')}<span>Chúc Mừng Năm Mới • Tết Xanh Giảm Nhiệt!</span>`;
     dom.endTitle.textContent = 'Nhà Sạch Tinh Tươm & Trái Đất Mát Lành!';
     dom.endSubtitle.textContent =
       'Xuất sắc! Bạn đã phân loại sạch rác Tết trước Giao Thừa, ngăn chặn khí mê-tan và muội than giúp cây mai vàng nở rực rỡ!';
@@ -1040,8 +1081,8 @@ function triggerEndGame(won, failReason = '') {
     dom.btnAdmireFireworks.classList.add('hidden');
     dom.btnAdmireFireworks.classList.remove('inline-flex');
     dom.endBadge.className =
-      'inline-block rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider mb-1.5 bg-red-500/25 text-rose-300 border border-red-400/50';
-    dom.endBadge.textContent = '🌡️ Cảnh Báo Nhiệt Độ • Thử Lại Nhé!';
+      'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider mb-1.5 bg-red-500/25 text-rose-300 border border-red-400/50';
+    dom.endBadge.innerHTML = `${lucideSvg(LUCIDE_ICON_MAP.ThermometerSun, 'w-3.5 h-3.5')}<span>Cảnh Báo Nhiệt Độ • Thử Lại Nhé!</span>`;
     dom.endTitle.textContent = 'Chưa Kịp Dọn Xong Đón Giao Thừa!';
     dom.endSubtitle.textContent =
       failReason || 'Đã hết giờ trước khi toàn bộ rác Tết được phân loại! Hãy thử lại để nâng cao điểm trên Bảng Xếp Hạng nhé.';
@@ -1076,20 +1117,27 @@ function updateFloatingLabel() {
 
     if (item.isQuizItem && !item.quizTriggered) {
       dom.proxQuizBadge.classList.remove('hidden');
+      dom.proxQuizBadge.classList.add('flex');
     } else {
       dom.proxQuizBadge.classList.add('hidden');
+      dom.proxQuizBadge.classList.remove('flex');
     }
     dom.proxTitleEN.textContent = item.nameEN;
     dom.proxTitleVI.textContent = item.nameVI;
-    dom.proxHint.textContent = isTouchMode ? '👆 Chạm để Nhặt Rác' : '[Space / E / Click] Pick Up';
+    dom.proxHint.innerHTML = isTouchMode
+      ? `${lucideSvg(LUCIDE_ICON_MAP.Pointer, 'w-3 h-3')}<span>Chạm để Nhặt Rác</span>`
+      : `${lucideSvg(LUCIDE_ICON_MAP.Hand, 'w-3 h-3')}<span>[Space / E / Click] Pick Up</span>`;
   } else if (state.carriedItem && state.activeBin) {
     targetPos = state.activeBin.position.clone();
     targetPos.y += 2.95;
 
     dom.proxQuizBadge.classList.add('hidden');
+    dom.proxQuizBadge.classList.remove('flex');
     dom.proxTitleEN.textContent = `Sort into ${state.activeBin.fullLabel}`;
     dom.proxTitleVI.textContent = `Đang cầm: ${state.carriedItem.nameVI}`;
-    dom.proxHint.textContent = isTouchMode ? '👆 Chạm để Bỏ Vào Thùng' : '[Space / E / Click] Drop in Bin';
+    dom.proxHint.innerHTML = isTouchMode
+      ? `${lucideSvg(LUCIDE_ICON_MAP.Pointer, 'w-3 h-3')}<span>Chạm để Bỏ Vào Thùng</span>`
+      : `${lucideSvg(LUCIDE_ICON_MAP.Trash2, 'w-3 h-3')}<span>[Space / E / Click] Drop in Bin</span>`;
   }
 
   if (!targetPos) {
@@ -1377,9 +1425,10 @@ dom.btnClearName.addEventListener('click', () => {
   dom.playerNameInput.value = '';
   dom.playerNameInput.focus();
 });
-dom.playerNameInput.addEventListener('input', () => {
+  dom.playerNameInput.addEventListener('input', () => {
   if (dom.playerNameInput.value.trim()) {
     dom.loginErrorMsg.classList.add('hidden');
+    dom.loginErrorMsg.classList.remove('flex');
   }
 });
 
@@ -1423,29 +1472,32 @@ document.querySelectorAll('.waste-filter-btn').forEach((btn) => {
 
 let resetConfirmPending = false;
 let resetConfirmTimer = null;
+const resetDefaultHtml = `${lucideSvg(LUCIDE_ICON_MAP.Trash2, 'w-3.5 h-3.5')}<span>Xóa BXH</span>`;
+const resetWarnHtml = `${lucideSvg(LUCIDE_ICON_MAP.TriangleAlert, 'w-3.5 h-3.5')}<span>Bấm lần nữa để xóa</span>`;
+
 dom.btnResetLb.addEventListener('click', () => {
   if (!resetConfirmPending) {
     resetConfirmPending = true;
-    dom.btnResetLb.textContent = '⚠️ Bấm lần nữa để xóa';
+    dom.btnResetLb.innerHTML = resetWarnHtml;
     if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
     resetConfirmTimer = setTimeout(() => {
       resetConfirmPending = false;
-      dom.btnResetLb.textContent = '🗑️ Xóa BXH';
+      dom.btnResetLb.innerHTML = resetDefaultHtml;
     }, 3200);
     return;
   }
   resetConfirmPending = false;
   if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
-  dom.btnResetLb.textContent = '🗑️ Xóa BXH';
+  dom.btnResetLb.innerHTML = resetDefaultHtml;
   clearLeaderboard();
   refreshAllLeaderboardViews();
-  showToast('🗑️ Đã làm mới Bảng Xếp Hạng!', 'Sẵn sàng cho lượt thi đấu mới.', 'info');
+  showToast('Đã làm mới Bảng Xếp Hạng!', 'Sẵn sàng cho lượt thi đấu mới.', 'info');
 });
 
 dom.btnAdmireFireworks.addEventListener('click', () => {
   dom.endModal.classList.add('hidden');
   dom.endModal.classList.remove('flex');
-  showToast('🎆 Chúc Mừng Năm Mới!', 'Nhấn "Chơi Lại" hoặc nút 🏆 bất cứ lúc nào.', 'success');
+  showToast('Chúc Mừng Năm Mới!', 'Nhấn "Chơi Lại" hoặc biểu tượng Cúp bất cứ lúc nào.', 'success');
 });
 
 dom.btnAction.addEventListener('click', handleInteractAction);
@@ -1453,7 +1505,9 @@ dom.btnQuizContinue.addEventListener('click', closeQuizModal);
 
 dom.btnSound.addEventListener('click', () => {
   const muted = sound.toggleMute();
-  dom.btnSound.textContent = muted ? '🔇' : '🔊';
+  dom.btnSound.innerHTML = muted
+    ? lucideSvg(LUCIDE_ICON_MAP.VolumeX, 'w-4 h-4 text-rose-300')
+    : lucideSvg(LUCIDE_ICON_MAP.Volume2, 'w-4 h-4 text-amber-200');
 });
 
 function handleViewportResize() {
