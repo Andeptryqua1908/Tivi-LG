@@ -1,22 +1,29 @@
-// Persistent Player Login & Leaderboard System (LocalStorage)
+// Persistent Player Login & Leaderboard System
+// Includes in-memory fallback so Zalo / Messenger sandboxed WebViews never fail if localStorage is restricted
 
 const STORAGE_KEY_LEADERBOARD = 'green_tet_3d_leaderboard_v1';
 const STORAGE_KEY_CURRENT_PLAYER = 'green_tet_3d_current_player_v1';
 
+let memoryPlayerName = '';
+let memoryLeaderboard = null;
+
 export function getSavedPlayerName() {
   try {
-    return localStorage.getItem(STORAGE_KEY_CURRENT_PLAYER) || '';
+    const saved = localStorage.getItem(STORAGE_KEY_CURRENT_PLAYER);
+    if (saved) memoryPlayerName = saved;
   } catch {
-    return '';
+    // Fallback to session memory inside strict WebViews
   }
+  return memoryPlayerName;
 }
 
 export function saveCurrentPlayerName(name) {
   const clean = name.trim().slice(0, 24);
+  memoryPlayerName = clean;
   try {
     localStorage.setItem(STORAGE_KEY_CURRENT_PLAYER, clean);
   } catch {
-    // ignore storage quota issues
+    // Fallback to session memory
   }
   return clean;
 }
@@ -24,19 +31,25 @@ export function saveCurrentPlayerName(name) {
 export function loadLeaderboard() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_LEADERBOARD);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        memoryLeaderboard = parsed;
+        return [...parsed];
+      }
+    }
   } catch {
-    return [];
+    // Fallback to session memory
   }
+  return memoryLeaderboard ? [...memoryLeaderboard] : [];
 }
 
 function saveLeaderboard(entries) {
+  memoryLeaderboard = [...entries];
   try {
     localStorage.setItem(STORAGE_KEY_LEADERBOARD, JSON.stringify(entries));
   } catch {
-    // ignore storage quota issues
+    // Fallback to session memory
   }
 }
 
@@ -46,22 +59,13 @@ export function clearLeaderboard() {
 
 function sortEntries(entries) {
   return entries.sort((a, b) => {
-    // 1. Higher total score wins
     if (b.score !== a.score) return b.score - a.score;
-    // 2. Higher cleaning percentage wins
     if (b.cleanPct !== a.cleanPct) return b.cleanPct - a.cleanPct;
-    // 3. Lower global temperature wins
     if (a.globalTemp !== b.globalTemp) return a.globalTemp - b.globalTemp;
-    // 4. Faster time (more timeLeft) wins
     return b.timeLeft - a.timeLeft;
   });
 }
 
-/**
- * Records a player's score. Keeps each unique player's BEST record (case-insensitive match,
- * preserving display capitalization) and increments play count.
- * Returns { entries, rank, isNewBest, playerEntry }
- */
 export function recordPlayerScore({
   playerName,
   score,

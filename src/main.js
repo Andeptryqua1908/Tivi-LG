@@ -50,6 +50,15 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 container.appendChild(renderer.domElement);
 
+// Prevent Zalo / Messenger In-App Browser pull-to-refresh when touching 3D canvas
+container.addEventListener(
+  'touchmove',
+  (e) => {
+    e.preventDefault();
+  },
+  { passive: false }
+);
+
 // Build 3D World
 const env = createEnvironment(scene);
 const binSystem = createSortingBins(scene, env.obstacles);
@@ -1327,12 +1336,25 @@ document.querySelectorAll('.waste-filter-btn').forEach((btn) => {
   });
 });
 
+let resetConfirmPending = false;
+let resetConfirmTimer = null;
 dom.btnResetLb.addEventListener('click', () => {
-  if (window.confirm('Bạn có chắc muốn xóa toàn bộ Bảng Xếp Hạng để bắt đầu lượt thi mới không?')) {
-    clearLeaderboard();
-    refreshAllLeaderboardViews();
-    showToast('🗑️ Đã làm mới Bảng Xếp Hạng!', 'Sẵn sàng cho lượt thi đấu mới.', 'info');
+  if (!resetConfirmPending) {
+    resetConfirmPending = true;
+    dom.btnResetLb.textContent = '⚠️ Bấm lần nữa để xóa';
+    if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+    resetConfirmTimer = setTimeout(() => {
+      resetConfirmPending = false;
+      dom.btnResetLb.textContent = '🗑️ Xóa BXH';
+    }, 3200);
+    return;
   }
+  resetConfirmPending = false;
+  if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+  dom.btnResetLb.textContent = '🗑️ Xóa BXH';
+  clearLeaderboard();
+  refreshAllLeaderboardViews();
+  showToast('🗑️ Đã làm mới Bảng Xếp Hạng!', 'Sẵn sàng cho lượt thi đấu mới.', 'info');
 });
 
 dom.btnAdmireFireworks.addEventListener('click', () => {

@@ -146,8 +146,9 @@ body.force-touch-ui .desktop-footer-controls {
 
 .joystick-zone {
   position: fixed;
-  left: max(14px, env(safe-area-inset-left));
-  bottom: max(16px, env(safe-area-inset-bottom));
+  /* Offset >= 22px from left edge so Zalo/iOS edge-swipe-back gesture isn't triggered */
+  left: max(22px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
   width: 152px;
   height: 152px;
   z-index: 30;
