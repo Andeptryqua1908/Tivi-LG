@@ -11,8 +11,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Green Tet 3D: Cool the Planet | Tết Xanh: Dọn Nhà Giảm Nhiệt</title>
+    <script data-gh-branch-redirect>
+      // Auto-redirect to pre-built ./dist/index.html if GitHub Pages is serving unbuilt main branch root
+      if (location.hostname.endsWith('github.io') || location.protocol === 'file:') {
+        var p = location.pathname;
+        if (p.endsWith('/index.html')) p = p.slice(0, -10);
+        if (!p.endsWith('/')) p += '/';
+        location.replace(p + 'dist/index.html');
+      }
+    </script>
   </head>
-  <body class="text-white antialiased">
+  <body class="text-white antialiased" style="background-color: #18121e; color: #ffffff">
     <!-- 3D WebGL Canvas Mount -->
     <div id="game-canvas-container" class="fixed inset-0 z-0"></div>
 
